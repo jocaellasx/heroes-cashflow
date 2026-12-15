@@ -1,0 +1,14 @@
+const H=require('./h.js');
+(async()=>{const D=H.loadDB();const {b,p}=await H.open();await H.setCase(p,D,'sale',{});
+const r=await p.evaluate(()=>{const St=window.__cfSt;const id="2026-12-14";const X=window.__cfC(id);const d=St.weeks.find(w=>w.id===id);const fc=X.fc,ed=X.ed,N=d.weeks.length;const o={};
+ o.groll=fc.eop.map((v,i)=>[d.weeks[i],+(v-fc.bop[i]-fc.net[i]).toFixed(3)]).filter(x=>Math.abs(x[1])>0.01);
+ o.gent=fc.eop.map((v,i)=>[d.weeks[i],+(v-Object.keys(fc.entities).reduce((a,e)=>a+fc.entities[e].eop[i],0)).toFixed(3)]).filter(x=>Math.abs(x[1])>0.1);
+ o.htlflow=fc.entities.HTL.eop.map((v,i)=>[d.weeks[i],+(v-fc.entities.HTL.bop[i]-fc.entities.HTL.flow[i]).toFixed(1)]).filter(x=>Math.abs(x[1])>0.5).slice(0,10);
+ o.oncflow=fc.entities.ONC.eop.map((v,i)=>[d.weeks[i],+(v-fc.entities.ONC.bop[i]-fc.entities.ONC.flow[i]).toFixed(1),+(ed.ONC.cats.ic[i]).toFixed(1),+(ed.ONC.cats.one[i]).toFixed(1)]).filter(x=>Math.abs(x[1])>0.5).slice(0,12);
+ o.htlone=ed.HTL.cats.one.map((v,i)=>[d.weeks[i],+v.toFixed(1),+(ed.HTL.lines.one||[]).reduce((a,l)=>a+(+l.v[i]||0),0).toFixed(1)]).filter(x=>Math.abs(x[1]-x[2])>0.5);
+ o.htlonelines=(ed.HTL.lines.one||[]).map(l=>[l.label,Math.round(l.v.reduce((a,b)=>a+b,0))]);
+ o.oncic=ed.ONC.cats.ic.map((v,i)=>[d.weeks[i],+v.toFixed(1),+(ed.ONC.lines.ic||[]).reduce((a,l)=>a+(+l.v[i]||0),0).toFixed(1)]).filter(x=>Math.abs(x[1]-x[2])>0.5);
+ o.posdiff=fc.sections.find(s=>s.id==='pos').total.map((t,i)=>[d.weeks[i],+(t-Object.keys(ed).reduce((a,e)=>a+(+(ed[e].cats.pos||[])[i]||0),0)).toFixed(2)]).filter(x=>Math.abs(x[1])>0.3);
+ o.secs=fc.sections.map(s=>[s.id,s.lines.map(l=>l.id)]);
+ return o});
+console.log(JSON.stringify(r,null,0).replace(/\],\"/g,'],\n"'));await b.close()})();

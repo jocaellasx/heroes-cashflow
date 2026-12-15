@@ -1,0 +1,7304 @@
+{
+ "meta": {
+  "db": "/home/user/heroes-cashflow/audit/frozen_v189/db",
+  "page": "/tmp/audC/page_v189_hooksC.html",
+  "page_sha256": "62c0fd3cc914a1ffd39becbda5a6b5b64f6467f4e6a2d32a9afe18f434a04074",
+  "frozen_index_sha256": "16eb9f43c53016d38962bbf234078600936f1c3ec09f4bcf89dc9324c4336260",
+  "weeks": [
+   "2026-12-14",
+   "2027-12-27",
+   55
+  ],
+  "app_runs": 72,
+  "app_page_errors": {},
+  "semantics_from_js": [
+   "S1 item kinds: exc->one-off section, tax->tax, fund and included uplift (upl inc && !removed)->Funding, adj/tim->item.sec, ic->two legs (from -a, to +a), memo->never cash (C(), SEC_FOR, fundIts).",
+   "S2 visibility fields scen/hscen/gscen/lever/leverOff/nxf/saleOnly and the Nexxus-off rule (ONC/KGP/BOB, ic touching them, and HTL non-ic non-lever items follow the Downside) (itVis, hHid, lvHid, gHidIn, nxSide, saleOnly).",
+   "S3 a no-sale world = sale model + scen/<week> deltas (cats and lines by index l.i, unmatched lines appended); applied in Downside AND in Base/Upside with Nexxus off (scenSync: ns = nosale || nxOffNow).",
+   "S4 weeks.base.exc/tax are model one-offs already inside her model and are reversed (sign -1) because items replace them (C()).",
+   "S5 eline items carry no pay; the cash effect = assumption - model line: man = typed USD value in week w; rule = schedule between start/end (amt 0 => line set to 0), typed weeks win; set = weekly USD values, typed weeks and rule range win; line located by idx+label, else unique label, else no effect (elPays, elIdx, ruleSched).",
+   "S6 HSBC ID facility (mode idf): balance bal*fx, weekly draw draws[w]*fx, repayment = min(balance, financed collections of that week) where financed collections = model lines listed in idf.lines + eline changes to them (not split-adj changes) (elPays idf block).",
+   "S7 items only belong to their own tab (item.week == doc id); pay keys that are not horizon weeks are ignored by the page (C(): indexOf<0 -> continue).",
+   "S8 timing items: stored pay is what counts; timPay(amt,fcw,w,type) explains how pay was built (used here only as a consistency test).",
+   "S9 case definitions: Base = sale,!up; Upside = sale,up; Downside = nosale (harv false); levers default off; growth fixed 'budget' (CASES, __cfTest, GROW_FIXED).",
+   "S10 minimums: settings.entityMin (200), SMO max(250,min), group minCash 4000; TUT never donates (entMin, NO_DONOR, RULES.md)."
+  ]
+ },
+ "tolerances": {
+  "flow": 1.0,
+  "bal": 1.0,
+  "identity": 0.05,
+  "prop_engine": 0.01,
+  "prop_app": 1.0
+ },
+ "seed": 20261215,
+ "comparison": {
+  "runs": {
+   "clean|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "clean|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "clean|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "clean|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "clean|Downside": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "__seq_start": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|refi": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOff|shopify": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOff|goglobal": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOff|flexport": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOff|hsbc": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOff|ALL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|refi": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|shopify": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|goglobal": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|flexport": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|hsbc": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOff|ALL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|refi": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|shopify": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|goglobal": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|flexport": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|hsbc": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Base_NexxusOn|ALL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|refi": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|shopify": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|goglobal": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|flexport": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|hsbc": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Upside_NexxusOn|ALL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|refi": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|shopify": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|goglobal": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|flexport": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|hsbc": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "lever|Downside|ALL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "seq|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "seq|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "seq|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "seq|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "seq|Downside": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "noitems|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "noitems|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.137
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "noitems|Downside": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.637
+    },
+    "n_exceed": 0,
+    "visible_app_not_engine": [],
+    "visible_engine_not_app": []
+   },
+   "zeroopen|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "zeroopen|Downside": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_first|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_last|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_outside|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rcpt|Downside|ONC": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pmt|Base_NexxusOn|HTL": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "zerorcpt|Base_NexxusOff|TUT": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "zerorcpt|Base_NexxusOff|SMO": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "drop_CHinj|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "drop_idf|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "idfline|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "idfplain|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "badsec_oth|Base_NexxusOff": {
+    "entity_closing_exceed": [
+     [
+      "SMO",
+      "2027-02-01",
+      252.818,
+      -247.186,
+      -500.004
+     ],
+     [
+      "SMO",
+      "2027-02-08",
+      394.215,
+      -105.786,
+      -500.001
+     ],
+     [
+      "SMO",
+      "2027-02-15",
+      458.438,
+      -41.562,
+      -500.0
+     ],
+     [
+      "SMO",
+      "2027-02-22",
+      255.533,
+      -244.459,
+      -499.992
+     ],
+     [
+      "SMO",
+      "2027-03-01",
+      285.619,
+      -214.364,
+      -499.983
+     ],
+     [
+      "SMO",
+      "2027-03-08",
+      440.581,
+      -59.391,
+      -499.972
+     ],
+     [
+      "SMO",
+      "2027-03-15",
+      408.46,
+      -91.512,
+      -499.972
+     ],
+     [
+      "SMO",
+      "2027-03-22",
+      482.948,
+      -17.023,
+      -499.971
+     ],
+     [
+      "SMO",
+      "2027-03-29",
+      255.998,
+      -243.979,
+      -499.977
+     ],
+     [
+      "SMO",
+      "2027-04-05",
+      351.203,
+      -148.763,
+      -499.966
+     ],
+     [
+      "SMO",
+      "2027-04-12",
+      359.381,
+      -140.583,
+      -499.964
+     ],
+     [
+      "SMO",
+      "2027-04-19",
+      482.312,
+      -17.644,
+      -499.956
+     ],
+     [
+      "SMO",
+      "2027-04-26",
+      257.051,
+      -242.916,
+      -499.967
+     ],
+     [
+      "SMO",
+      "2027-05-03",
+      450.117,
+      -49.851,
+      -499.968
+     ],
+     [
+      "SMO",
+      "2027-05-10",
+      481.442,
+      -18.515,
+      -499.957
+     ],
+     [
+      "SMO",
+      "2027-05-17",
+      698.238,
+      198.279,
+      -499.959
+     ],
+     [
+      "SMO",
+      "2027-05-24",
+      685.278,
+      185.321,
+      -499.957
+     ],
+     [
+      "SMO",
+      "2027-05-31",
+      255.979,
+      -243.976,
+      -499.955
+     ],
+     [
+      "SMO",
+      "2027-06-07",
+      287.191,
+      -212.766,
+      -499.957
+     ],
+     [
+      "SMO",
+      "2027-06-14",
+      486.723,
+      -13.23,
+      -499.953
+     ],
+     [
+      "SMO",
+      "2027-06-21",
+      452.852,
+      -47.106,
+      -499.958
+     ],
+     [
+      "SMO",
+      "2027-06-28",
+      255.331,
+      -244.632,
+      -499.963
+     ],
+     [
+      "SMO",
+      "2027-07-05",
+      254.064,
+      -245.9,
+      -499.964
+     ],
+     [
+      "SMO",
+      "2027-07-12",
+      451.47,
+      -48.497,
+      -499.967
+     ],
+     [
+      "SMO",
+      "2027-07-19",
+      515.952,
+      15.988,
+      -499.964
+     ],
+     [
+      "SMO",
+      "2027-07-26",
+      258.58,
+      -241.378,
+      -499.958
+     ],
+     [
+      "SMO",
+      "2027-08-02",
+      314.218,
+      -185.736,
+      -499.954
+     ],
+     [
+      "SMO",
+      "2027-08-09",
+      398.324,
+      -101.63,
+      -499.954
+     ],
+     [
+      "SMO",
+      "2027-08-16",
+      478.317,
+      -21.631,
+      -499.948
+     ],
+     [
+      "SMO",
+      "2027-08-23",
+      572.69,
+      72.741,
+      -499.949
+     ],
+     [
+      "SMO",
+      "2027-08-30",
+      255.32,
+      -244.624,
+      -499.944
+     ],
+     [
+      "SMO",
+      "2027-09-06",
+      327.143,
+      -172.801,
+      -499.944
+     ],
+     [
+      "SMO",
+      "2027-09-13",
+      389.104,
+      -110.839,
+      -499.943
+     ],
+     [
+      "SMO",
+      "2027-09-20",
+      540.762,
+      40.813,
+      -499.949
+     ],
+     [
+      "SMO",
+      "2027-09-27",
+      259.026,
+      -240.928,
+      -499.954
+     ],
+     [
+      "SMO",
+      "2027-10-04",
+      259.762,
+      -240.188,
+      -499.95
+     ],
+     [
+      "SMO",
+      "2027-10-11",
+      284.44,
+      -215.515,
+      -499.955
+     ],
+     [
+      "SMO",
+      "2027-10-18",
+      464.05,
+      -35.897,
+      -499.947
+     ],
+     [
+      "SMO",
+      "2027-10-25",
+      257.1,
+      -242.844,
+      -499.944
+     ],
+     [
+      "SMO",
+      "2027-11-01",
+      311.665,
+      -188.279,
+      -499.944
+     ]
+    ],
+    "flow_exceed": [
+     [
+      "SMO",
+      "oth",
+      "2027-02-01",
+      0,
+      -500.0,
+      -500.0
+     ]
+    ],
+    "group_exceed": [
+     [
+      "2027-02-01",
+      4274.138,
+      3774.216,
+      -499.922
+     ],
+     [
+      "2027-02-08",
+      4849.682,
+      4349.77,
+      -499.912
+     ],
+     [
+      "2027-02-15",
+      4911.749,
+      4411.835,
+      -499.914
+     ],
+     [
+      "2027-02-22",
+      4143.636,
+      3643.743,
+      -499.893
+     ],
+     [
+      "2027-03-01",
+      4205.71,
+      3705.849,
+      -499.861
+     ],
+     [
+      "2027-03-08",
+      5033.224,
+      4533.38,
+      -499.844
+     ],
+     [
+      "2027-03-15",
+      5420.477,
+      4920.644,
+      -499.833
+     ],
+     [
+      "2027-03-22",
+      5703.443,
+      5203.624,
+      -499.819
+     ],
+     [
+      "2027-03-29",
+      3473.568,
+      2973.745,
+      -499.823
+     ],
+     [
+      "2027-04-05",
+      3557.611,
+      3057.809,
+      -499.802
+     ],
+     [
+      "2027-04-12",
+      3932.124,
+      3432.311,
+      -499.813
+     ],
+     [
+      "2027-04-19",
+      3533.351,
+      3033.56,
+      -499.791
+     ],
+     [
+      "2027-04-26",
+      3123.76,
+      2623.987,
+      -499.773
+     ],
+     [
+      "2027-05-03",
+      3780.966,
+      3281.203,
+      -499.763
+     ],
+     [
+      "2027-05-10",
+      4468.063,
+      3968.319,
+      -499.744
+     ],
+     [
+      "2027-05-17",
+      4649.197,
+      4149.464,
+      -499.733
+     ],
+     [
+      "2027-05-24",
+      4838.522,
+      4338.801,
+      -499.721
+     ],
+     [
+      "2027-05-31",
+      5099.805,
+      4600.097,
+      -499.708
+     ],
+     [
+      "2027-06-07",
+      5935.661,
+      5435.959,
+      -499.702
+     ],
+     [
+      "2027-06-14",
+      6639.708,
+      6140.01,
+      -499.698
+     ],
+     [
+      "2027-06-21",
+      6641.132,
+      6141.44,
+      -499.692
+     ],
+     [
+      "2027-06-28",
+      5500.074,
+      5000.39,
+      -499.684
+     ],
+     [
+      "2027-07-05",
+      6217.355,
+      5717.678,
+      -499.677
+     ],
+     [
+      "2027-07-12",
+      6872.169,
+      6372.51,
+      -499.659
+     ],
+     [
+      "2027-07-19",
+      7180.98,
+      6681.334,
+      -499.646
+     ],
+     [
+      "2027-07-26",
+      6830.433,
+      6330.818,
+      -499.615
+     ],
+     [
+      "2027-08-02",
+      7444.427,
+      6944.845,
+      -499.582
+     ],
+     [
+      "2027-08-09",
+      7853.296,
+      7353.719,
+      -499.577
+     ],
+     [
+      "2027-08-16",
+      8163.061,
+      7663.5,
+      -499.561
+     ],
+     [
+      "2027-08-23",
+      8220.601,
+      7721.05,
+      -499.551
+     ],
+     [
+      "2027-08-30",
+      8046.932,
+      7547.388,
+      -499.544
+     ],
+     [
+      "2027-09-06",
+      8314.339,
+      7814.801,
+      -499.538
+     ],
+     [
+      "2027-09-13",
+      8950.383,
+      8450.846,
+      -499.537
+     ],
+     [
+      "2027-09-20",
+      8640.934,
+      8141.409,
+      -499.525
+     ],
+     [
+      "2027-09-27",
+      7671.642,
+      7172.109,
+      -499.533
+     ],
+     [
+      "2027-10-04",
+      7806.234,
+      7306.721,
+      -499.513
+     ],
+     [
+      "2027-10-11",
+      8215.021,
+      7715.517,
+      -499.504
+     ],
+     [
+      "2027-10-18",
+      8132.722,
+      7633.238,
+      -499.484
+     ],
+     [
+      "2027-10-25",
+      7772.477,
+      7273.009,
+      -499.468
+     ],
+     [
+      "2027-11-01",
+      8182.776,
+      7683.333,
+      -499.443
+     ]
+    ],
+    "max_abs_diff": {
+     "entity_closing": 500.004,
+     "flow": 500.0,
+     "group": 499.922
+    },
+    "n_exceed": 97
+   },
+   "newentity|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "icunknown|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|0|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|1|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|2|Base_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|3|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|4|Base_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|5|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|6|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|7|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|8|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|9|Upside_NexxusOff": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|10|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|11|Upside_NexxusOn": {
+    "entity_closing_exceed": [],
+    "flow_exceed": [],
+    "group_exceed": [],
+    "max_abs_diff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   }
+  },
+  "summary": {
+   "clean|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "clean|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "clean|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "clean|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "clean|Downside": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "__seq_start": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|refi": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|shopify": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|goglobal": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|flexport": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|hsbc": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOff|ALL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|refi": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|shopify": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|goglobal": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|flexport": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|hsbc": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOff|ALL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|refi": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|shopify": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|goglobal": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|flexport": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|hsbc": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Base_NexxusOn|ALL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|refi": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|shopify": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|goglobal": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|flexport": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|hsbc": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Upside_NexxusOn|ALL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|refi": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|shopify": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|goglobal": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|flexport": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|hsbc": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "lever|Downside|ALL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "seq|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "seq|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "seq|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "seq|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "seq|Downside": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "noitems|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "noitems|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "noitems|Downside": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "zeroopen|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "zeroopen|Downside": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_first|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_last|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pay_outside|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rcpt|Downside|ONC": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "pmt|Base_NexxusOn|HTL": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "zerorcpt|Base_NexxusOff|TUT": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "zerorcpt|Base_NexxusOff|SMO": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "drop_CHinj|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "drop_idf|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "idfline|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "idfplain|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "badsec_oth|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 500.004,
+     "flow": 500.0,
+     "group": 499.922
+    },
+    "n_exceed": 97
+   },
+   "newentity|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "icunknown|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|0|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|1|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|2|Base_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|3|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|4|Base_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|5|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|6|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|7|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|8|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|9|Upside_NexxusOff": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "n_exceed": 0
+   },
+   "rnd|10|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   },
+   "rnd|11|Upside_NexxusOn": {
+    "max": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "n_exceed": 0
+   }
+  },
+  "max_abs_diff_by_section": {
+   "Base_NexxusOff": {
+    "mkt": 0.001,
+    "one": 0.0,
+    "ic": 0.0,
+    "pos": 0.001,
+    "opex": 0.0,
+    "int": 0.0,
+    "tax": 0.0,
+    "oth": 0.0,
+    "cobros": 0.0027,
+    "log": 0.0,
+    "fund": 0.0
+   },
+   "Upside_NexxusOff": {
+    "mkt": 0.001,
+    "one": 0.0,
+    "ic": 0.0,
+    "pos": 0.001,
+    "opex": 0.0,
+    "int": 0.0,
+    "tax": 0.0,
+    "oth": 0.0,
+    "cobros": 0.0027,
+    "log": 0.0,
+    "fund": 0.0
+   },
+   "Base_NexxusOn": {
+    "mkt": 0.0001,
+    "one": 0.0,
+    "ic": 0.0,
+    "pos": 0.0,
+    "opex": 0.0,
+    "int": 0.0,
+    "tax": 0.0,
+    "oth": 0.0,
+    "cobros": 0.0027,
+    "log": 0.0,
+    "fund": 0.0
+   },
+   "Upside_NexxusOn": {
+    "mkt": 0.0001,
+    "one": 0.0,
+    "ic": 0.0,
+    "pos": 0.0,
+    "opex": 0.0,
+    "int": 0.0,
+    "tax": 0.0,
+    "oth": 0.0,
+    "cobros": 0.0027,
+    "log": 0.0,
+    "fund": 0.0
+   },
+   "Downside": {
+    "mkt": 0.001,
+    "one": 0.0,
+    "ic": 0.0,
+    "pos": 0.001,
+    "opex": 0.0,
+    "int": 0.0,
+    "tax": 0.0,
+    "oth": 0.0,
+    "cobros": 0.0027,
+    "log": 0.0,
+    "fund": 0.0
+   }
+  },
+  "eline_items_vs_app_elPays": {
+   "Base_NexxusOff": {
+    "items_app": 54,
+    "items_engine": 53,
+    "max_abs_diff": 0.0,
+    "n_exceed": 0,
+    "items_with_no_effect": [
+     "eln-eom-tut-opex-21-2027-02-w51",
+     "eln-tut-payrun-ryan-2026-12-07-w51"
+    ]
+   },
+   "Upside_NexxusOff": {
+    "items_app": 54,
+    "items_engine": 53,
+    "max_abs_diff": 0.0,
+    "n_exceed": 0,
+    "items_with_no_effect": [
+     "eln-eom-tut-opex-21-2027-02-w51",
+     "eln-tut-payrun-ryan-2026-12-07-w51"
+    ]
+   },
+   "Base_NexxusOn": {
+    "items_app": 72,
+    "items_engine": 71,
+    "max_abs_diff": 0.0,
+    "n_exceed": 0,
+    "items_with_no_effect": [
+     "eln-eom-tut-opex-21-2027-02-w51",
+     "eln-tut-payrun-ryan-2026-12-07-w51"
+    ]
+   },
+   "Upside_NexxusOn": {
+    "items_app": 72,
+    "items_engine": 71,
+    "max_abs_diff": 0.0,
+    "n_exceed": 0,
+    "items_with_no_effect": [
+     "eln-eom-tut-opex-21-2027-02-w51",
+     "eln-tut-payrun-ryan-2026-12-07-w51"
+    ]
+   },
+   "Downside": {
+    "items_app": 54,
+    "items_engine": 53,
+    "max_abs_diff": 0.0,
+    "n_exceed": 0,
+    "items_with_no_effect": [
+     "eln-eom-tut-opex-21-2027-02-w51",
+     "eln-tut-payrun-ryan-2026-12-07-w51"
+    ]
+   }
+  },
+  "eline_unmatched_lines": {
+   "Base_NexxusOff": [],
+   "Upside_NexxusOff": [],
+   "Base_NexxusOn": [],
+   "Upside_NexxusOn": [],
+   "Downside": []
+  },
+  "vs_baseline_wk51_v189": {
+   "Base_NexxusOff": {
+    "group_max": 0.637,
+    "entity_max": {
+     "TUT": 0.077,
+     "ILT": 0.1,
+     "SMO": 0.074,
+     "ONC": 0.032,
+     "KGP": 0.086,
+     "BOB": 0.019,
+     "HTL": 0.058
+    },
+    "block_max_over_0.1_rounding": {}
+   },
+   "Upside_NexxusOff": {
+    "group_max": 0.637,
+    "entity_max": {
+     "TUT": 0.077,
+     "ILT": 0.1,
+     "SMO": 0.074,
+     "ONC": 0.032,
+     "KGP": 0.086,
+     "BOB": 0.019,
+     "HTL": 0.058
+    },
+    "block_max_over_0.1_rounding": {}
+   },
+   "Base_NexxusOn": {
+    "group_max": 0.137,
+    "entity_max": {
+     "TUT": 0.077,
+     "ILT": 0.1,
+     "SMO": 0.074,
+     "ONC": 0.032,
+     "KGP": 0.086,
+     "BOB": 0.019,
+     "HTL": 0.058
+    },
+    "block_max_over_0.1_rounding": {}
+   },
+   "Upside_NexxusOn": {
+    "group_max": 0.137,
+    "entity_max": {
+     "TUT": 0.077,
+     "ILT": 0.1,
+     "SMO": 0.074,
+     "ONC": 0.032,
+     "KGP": 0.086,
+     "BOB": 0.019,
+     "HTL": 0.058
+    },
+    "block_max_over_0.1_rounding": {}
+   },
+   "Downside": {
+    "group_max": 0.637,
+    "entity_max": {
+     "TUT": 0.077,
+     "ILT": 0.1,
+     "SMO": 0.074,
+     "ONC": 0.032,
+     "KGP": 0.086,
+     "BOB": 0.019,
+     "HTL": 0.058
+    },
+    "block_max_over_0.1_rounding": {}
+   }
+  },
+  "app_group_minus_sum_entities": {
+   "Base_NexxusOff": {
+    "max": 0.524,
+    "week": "2027-12-27"
+   },
+   "Upside_NexxusOff": {
+    "max": 0.524,
+    "week": "2027-12-27"
+   },
+   "Base_NexxusOn": {
+    "max": 0.001,
+    "week": "2027-02-01"
+   },
+   "Upside_NexxusOn": {
+    "max": 0.001,
+    "week": "2027-03-01"
+   },
+   "Downside": {
+    "max": 0.524,
+    "week": "2027-12-27"
+   }
+  },
+  "ebitda_bridge_start_end_vs_engine": {
+   "Base_NexxusOff": {
+    "TUT": {
+     "start_app": -374.2,
+     "start_eng": -374.2,
+     "end_app": 5346.5,
+     "end_eng": 5346.6,
+     "calc_app": 5346.6,
+     "ok": true
+    },
+    "ILT": {
+     "start_app": 631.4,
+     "start_eng": 631.4,
+     "end_app": 202.9,
+     "end_eng": 202.8,
+     "calc_app": 202.9,
+     "ok": true
+    },
+    "SMO": {
+     "start_app": 476.3,
+     "start_eng": 476.3,
+     "end_app": 252.7,
+     "end_eng": 252.7,
+     "calc_app": 252.7,
+     "ok": true
+    },
+    "ONC": {
+     "start_app": 203.7,
+     "start_eng": 203.8,
+     "end_app": 200.2,
+     "end_eng": 200.2,
+     "calc_app": 200.2,
+     "ok": true
+    },
+    "KGP": {
+     "start_app": 203.7,
+     "start_eng": 203.7,
+     "end_app": 207.7,
+     "end_eng": 207.7,
+     "calc_app": 207.7,
+     "ok": true
+    },
+    "BOB": {
+     "start_app": 353.8,
+     "start_eng": 353.8,
+     "end_app": 205.2,
+     "end_eng": 205.2,
+     "calc_app": 205.2,
+     "ok": true
+    },
+    "HTL": {
+     "start_app": 4453.0,
+     "start_eng": 4453.0,
+     "end_app": 5557.3,
+     "end_eng": 5557.2,
+     "calc_app": 5557.2,
+     "ok": true
+    },
+    "GROUP": {
+     "start_app": 5947.8,
+     "start_eng": 5947.9,
+     "end_app": 11972.4,
+     "end_eng": 11972.6,
+     "calc_app": 11972.5,
+     "ok": true
+    }
+   },
+   "Upside_NexxusOff": {
+    "TUT": {
+     "start_app": -374.2,
+     "start_eng": -374.2,
+     "end_app": 5859.6,
+     "end_eng": 5859.6,
+     "calc_app": 5859.6,
+     "ok": true
+    },
+    "ILT": {
+     "start_app": 631.4,
+     "start_eng": 631.4,
+     "end_app": 202.9,
+     "end_eng": 202.8,
+     "calc_app": 202.9,
+     "ok": true
+    },
+    "SMO": {
+     "start_app": 476.3,
+     "start_eng": 476.3,
+     "end_app": 259.4,
+     "end_eng": 259.5,
+     "calc_app": 259.5,
+     "ok": true
+    },
+    "ONC": {
+     "start_app": 203.7,
+     "start_eng": 203.8,
+     "end_app": 200.2,
+     "end_eng": 200.2,
+     "calc_app": 200.2,
+     "ok": true
+    },
+    "KGP": {
+     "start_app": 203.7,
+     "start_eng": 203.7,
+     "end_app": 207.7,
+     "end_eng": 207.7,
+     "calc_app": 207.7,
+     "ok": true
+    },
+    "BOB": {
+     "start_app": 353.8,
+     "start_eng": 353.8,
+     "end_app": 205.2,
+     "end_eng": 205.2,
+     "calc_app": 205.2,
+     "ok": true
+    },
+    "HTL": {
+     "start_app": 4453.0,
+     "start_eng": 4453.0,
+     "end_app": 5727.3,
+     "end_eng": 5727.2,
+     "calc_app": 5727.2,
+     "ok": true
+    },
+    "GROUP": {
+     "start_app": 5947.8,
+     "start_eng": 5947.9,
+     "end_app": 12662.3,
+     "end_eng": 12662.4,
+     "calc_app": 12662.3,
+     "ok": true
+    }
+   },
+   "Base_NexxusOn": {
+    "TUT": {
+     "start_app": -374.2,
+     "start_eng": -374.2,
+     "end_app": 5346.5,
+     "end_eng": 5346.6,
+     "calc_app": 5346.6,
+     "ok": true
+    },
+    "ILT": {
+     "start_app": 631.4,
+     "start_eng": 631.4,
+     "end_app": 202.9,
+     "end_eng": 202.8,
+     "calc_app": 202.9,
+     "ok": true
+    },
+    "SMO": {
+     "start_app": 366.3,
+     "start_eng": 366.3,
+     "end_app": 256.7,
+     "end_eng": 256.7,
+     "calc_app": 256.7,
+     "ok": true
+    },
+    "ONC": {
+     "start_app": 206.7,
+     "start_eng": 206.7,
+     "end_app": 249.2,
+     "end_eng": 249.3,
+     "calc_app": 249.3,
+     "ok": true
+    },
+    "KGP": {
+     "start_app": 205.7,
+     "start_eng": 205.7,
+     "end_app": -0.0,
+     "end_eng": 0.1,
+     "calc_app": 0.0,
+     "ok": true
+    },
+    "BOB": {
+     "start_app": 206.8,
+     "start_eng": 206.8,
+     "end_app": 200.3,
+     "end_eng": 200.3,
+     "calc_app": 200.3,
+     "ok": true
+    },
+    "HTL": {
+     "start_app": 4740.9,
+     "start_eng": 4740.9,
+     "end_app": 3952.8,
+     "end_eng": 3952.8,
+     "calc_app": 3952.8,
+     "ok": true
+    },
+    "GROUP": {
+     "start_app": 5983.7,
+     "start_eng": 5983.7,
+     "end_app": 10208.5,
+     "end_eng": 10208.6,
+     "calc_app": 10208.5,
+     "ok": true
+    }
+   },
+   "Upside_NexxusOn": {
+    "TUT": {
+     "start_app": -374.2,
+     "start_eng": -374.2,
+     "end_app": 5859.6,
+     "end_eng": 5859.6,
+     "calc_app": 5859.6,
+     "ok": true
+    },
+    "ILT": {
+     "start_app": 631.4,
+     "start_eng": 631.4,
+     "end_app": 202.9,
+     "end_eng": 202.8,
+     "calc_app": 202.9,
+     "ok": true
+    },
+    "SMO": {
+     "start_app": 556.3,
+     "start_eng": 556.3,
+     "end_app": 258.5,
+     "end_eng": 258.5,
+     "calc_app": 258.5,
+     "ok": true
+    },
+    "ONC": {
+     "start_app": 206.7,
+     "start_eng": 206.7,
+     "end_app": 204.0,
+     "end_eng": 204.1,
+     "calc_app": 204.1,
+     "ok": true
+    },
+    "KGP": {
+     "start_app": 200,
+     "start_eng": 200.0,
+     "end_app": -0.1,
+     "end_eng": 0.0,
+     "calc_app": 0.0,
+     "ok": true
+    },
+    "BOB": {
+     "start_app": 206.8,
+     "start_eng": 206.8,
+     "end_app": 204.1,
+     "end_eng": 204.1,
+     "calc_app": 204.1,
+     "ok": true
+    },
+    "HTL": {
+     "start_app": 4556.6,
+     "start_eng": 4556.6,
+     "end_app": 3090.7,
+     "end_eng": 3090.7,
+     "calc_app": 3090.6,
+     "ok": true
+    },
+    "GROUP": {
+     "start_app": 5983.7,
+     "start_eng": 5983.7,
+     "end_app": 9819.8,
+     "end_eng": 9819.9,
+     "calc_app": 9819.8,
+     "ok": true
+    }
+   },
+   "Downside": {
+    "TUT": {
+     "start_app": -374.2,
+     "start_eng": -374.2,
+     "end_app": 3071.7,
+     "end_eng": 3071.7,
+     "calc_app": 3071.7,
+     "ok": true
+    },
+    "ILT": {
+     "start_app": 1147.7,
+     "start_eng": 1147.7,
+     "end_app": 200.8,
+     "end_eng": 200.7,
+     "calc_app": 200.7,
+     "ok": true
+    },
+    "SMO": {
+     "start_app": 436.3,
+     "start_eng": 436.3,
+     "end_app": 253.4,
+     "end_eng": 253.4,
+     "calc_app": 253.4,
+     "ok": true
+    },
+    "ONC": {
+     "start_app": 203.7,
+     "start_eng": 203.8,
+     "end_app": 200.2,
+     "end_eng": 200.2,
+     "calc_app": 200.2,
+     "ok": true
+    },
+    "KGP": {
+     "start_app": 203.7,
+     "start_eng": 203.7,
+     "end_app": 207.7,
+     "end_eng": 207.7,
+     "calc_app": 207.7,
+     "ok": true
+    },
+    "BOB": {
+     "start_app": 353.8,
+     "start_eng": 353.8,
+     "end_app": 205.2,
+     "end_eng": 205.2,
+     "calc_app": 205.2,
+     "ok": true
+    },
+    "HTL": {
+     "start_app": 3976.7,
+     "start_eng": 3976.7,
+     "end_app": 4118.8,
+     "end_eng": 4118.8,
+     "calc_app": 4118.8,
+     "ok": true
+    },
+    "GROUP": {
+     "start_app": 5947.8,
+     "start_eng": 5947.9,
+     "end_app": 8257.7,
+     "end_eng": 8257.8,
+     "calc_app": 8257.8,
+     "ok": true
+    }
+   }
+  }
+ },
+ "identities": {
+  "per_case": {
+   "Base_NexxusOff": {
+    "I1_opening_eq_prev_closing_app": {
+     "breaks": [],
+     "pass": true
+    },
+    "I1b_first_opening_eq_bank_11Dec": {
+     "bank_date": "2026-12-11",
+     "diff": {
+      "TUT": 0.0,
+      "ILT": 0.0,
+      "SMO": 0.0,
+      "ONC": 0.0,
+      "KGP": 0.0,
+      "BOB": 0.0,
+      "HTL": 0.0
+     },
+     "group_app": 6330.826,
+     "group_bank": 6330.825,
+     "pass": true
+    },
+    "I2_entity_flows_eq_delta_app": {
+     "breaks": [],
+     "n": 0,
+     "pass": true
+    },
+    "I2b_group_net_eq_delta_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       -3.032
+      ],
+      [
+       "2027-06-07",
+       -3.031
+      ],
+      [
+       "2027-06-14",
+       -3.032
+      ],
+      [
+       "2027-06-21",
+       -3.03
+      ],
+      [
+       "2027-06-28",
+       -3.032
+      ],
+      [
+       "2027-07-05",
+       -3.031
+      ],
+      [
+       "2027-07-12",
+       -3.032
+      ],
+      [
+       "2027-07-19",
+       -3.031
+      ],
+      [
+       "2027-07-26",
+       -3.031
+      ],
+      [
+       "2027-08-02",
+       -3.031
+      ],
+      [
+       "2027-08-09",
+       -3.031
+      ],
+      [
+       "2027-08-16",
+       -3.031
+      ],
+      [
+       "2027-08-23",
+       -3.031
+      ],
+      [
+       "2027-08-30",
+       -3.031
+      ],
+      [
+       "2027-09-06",
+       -3.031
+      ],
+      [
+       "2027-09-13",
+       -3.032
+      ],
+      [
+       "2027-09-20",
+       -3.031
+      ],
+      [
+       "2027-09-27",
+       -3.031
+      ],
+      [
+       "2027-10-04",
+       -3.031
+      ],
+      [
+       "2027-10-11",
+       -3.032
+      ],
+      [
+       "2027-10-18",
+       -3.031
+      ],
+      [
+       "2027-10-25",
+       -3.031
+      ],
+      [
+       "2027-11-01",
+       -3.031
+      ],
+      [
+       "2027-11-08",
+       -3.031
+      ],
+      [
+       "2027-11-15",
+       -3.031
+      ],
+      [
+       "2027-11-22",
+       -3.031
+      ],
+      [
+       "2027-11-29",
+       -3.032
+      ],
+      [
+       "2027-12-06",
+       -3.031
+      ],
+      [
+       "2027-12-13",
+       -3.031
+      ],
+      [
+       "2027-12-20",
+       -3.032
+      ],
+      [
+       "2027-12-27",
+       -3.031
+      ]
+     ],
+     "n": 31,
+     "sum": -93.968,
+     "pass": false
+    },
+    "I2c_group_sections_eq_net_app": {
+     "max": 0.002,
+     "pass": true
+    },
+    "I2d_group_sections_eq_sum_entity_cats_ex_ic_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       3.017
+      ],
+      [
+       "2027-06-07",
+       3.024
+      ],
+      [
+       "2027-06-14",
+       3.027
+      ],
+      [
+       "2027-06-21",
+       3.023
+      ],
+      [
+       "2027-06-28",
+       3.032
+      ],
+      [
+       "2027-07-05",
+       3.025
+      ],
+      [
+       "2027-07-12",
+       3.015
+      ],
+      [
+       "2027-07-19",
+       3.019
+      ],
+      [
+       "2027-07-26",
+       3.009
+      ],
+      [
+       "2027-08-02",
+       2.997
+      ]
+     ],
+     "n": 31,
+     "sum": 93.633,
+     "pass": false
+    },
+    "I3_group_eq_sum_entities_app": {
+     "breaks": [
+      [
+       "2027-03-22",
+       -0.051
+      ],
+      [
+       "2027-03-29",
+       -0.06
+      ],
+      [
+       "2027-04-05",
+       -0.076
+      ],
+      [
+       "2027-04-12",
+       -0.081
+      ],
+      [
+       "2027-04-19",
+       -0.102
+      ],
+      [
+       "2027-04-26",
+       -0.119
+      ],
+      [
+       "2027-05-03",
+       -0.14
+      ],
+      [
+       "2027-05-10",
+       -0.14
+      ],
+      [
+       "2027-05-17",
+       -0.153
+      ],
+      [
+       "2027-05-24",
+       -0.164
+      ]
+     ],
+     "n": 41,
+     "max": 0.524,
+     "pass": false
+    },
+    "I4c_model_sweeps_minus_reversal_items_residual": {
+     "residuals": [
+      [
+       "SMO",
+       "2027-01-25",
+       -1.0
+      ],
+      [
+       "SMO",
+       "2027-07-26",
+       1.0
+      ],
+      [
+       "ONC",
+       "2026-12-28",
+       413.6
+      ],
+      [
+       "ONC",
+       "2027-05-24",
+       10.9
+      ],
+      [
+       "KGP",
+       "2026-12-28",
+       7.3
+      ],
+      [
+       "KGP",
+       "2027-05-24",
+       -7.3
+      ],
+      [
+       "BOB",
+       "2027-06-28",
+       -121.6
+      ]
+     ],
+     "n": 7,
+     "pass": false
+    },
+    "I4_ic_net_zero_engine": {
+     "model (her sweeps, incl. no-sale delta)": {
+      "max_week_abs": 0.01,
+      "pass": true
+     },
+     "item-ic": {
+      "max_week_abs": 0.0,
+      "pass": true
+     }
+    },
+    "I4b_ic_net_zero_app": {
+     "max_week_abs": 0.01,
+     "pass": true
+    },
+    "I5_monthly_eq_sum_weekly_engine": {
+     "breaks": [],
+     "pass": true
+    },
+    "I5b_annual_eq_sum_monthly_engine": {
+     "breaks": [],
+     "pass": true,
+     "FY_by_week_start": {
+      "2026": {
+       "opening": 6330.8,
+       "flows": -383.0,
+       "closing": 5947.9
+      },
+      "2027": {
+       "opening": 5947.9,
+       "flows": 6024.7,
+       "closing": 11972.6
+      }
+     }
+    },
+    "I5c_app_monthly_vs_engine": {},
+    "I6_sweeps": {
+     "donor_below_min_after_item_sweep": [],
+     "net_ic_out_week_and_below_min": [],
+     "tut_sweeps": [],
+     "sweeps_below_50": [],
+     "htl_to_entity_transfers": [
+      [
+       "ic-ovr-bob-htl-20270628-nosale-w51",
+       "BOB",
+       "2027-06-28",
+       79.94
+      ],
+      [
+       "ic-ovr-bob-htl-20270726-nosale-w51",
+       "BOB",
+       "2027-07-26",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20270823-nosale-w51",
+       "BOB",
+       "2027-08-23",
+       282.4
+      ],
+      [
+       "ic-ovr-bob-htl-20270927-nosale-w51",
+       "BOB",
+       "2027-09-27",
+       325.3
+      ],
+      [
+       "ic-ovr-bob-htl-20271025-nosale-w51",
+       "BOB",
+       "2027-10-25",
+       241.95
+      ],
+      [
+       "ic-ovr-bob-htl-20271122-nosale-w51",
+       "BOB",
+       "2027-11-22",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20271227-nosale-w51",
+       "BOB",
+       "2027-12-27",
+       230.2
+      ],
+      [
+       "ic-ovr-ilt-htl-20270301-sale-w51",
+       "ILT",
+       "2027-03-01",
+       130.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20261228-nosale-w51",
+       "KGP",
+       "2026-12-28",
+       521.57
+      ],
+      [
+       "ic-ovr-kgp-htl-20270524-nosale-w51",
+       "KGP",
+       "2027-05-24",
+       159.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20270628-nosale-w51",
+       "KGP",
+       "2027-06-28",
+       396.04
+      ],
+      [
+       "ic-ovr-kgp-htl-20270726-nosale-w51",
+       "KGP",
+       "2027-07-26",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20270830-nosale-w51",
+       "KGP",
+       "2027-08-30",
+       323.4
+      ],
+      [
+       "ic-ovr-kgp-htl-20270927-nosale-w51",
+       "KGP",
+       "2027-09-27",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271025-nosale-w51",
+       "KGP",
+       "2027-10-25",
+       312.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271129-nosale-w51",
+       "KGP",
+       "2027-11-29",
+       400.39
+      ],
+      [
+       "ic-ovr-kgp-htl-20271227-nosale-w51",
+       "KGP",
+       "2027-12-27",
+       396.92
+      ],
+      [
+       "ic-ovr-onc-htl-20261228-nosale-w51",
+       "ONC",
+       "2026-12-28",
+       953.83
+      ],
+      [
+       "ic-ovr-onc-htl-20270524-nosale-w51",
+       "ONC",
+       "2027-05-24",
+       268.82
+      ],
+      [
+       "ic-ovr-onc-htl-20270628-nosale-w51",
+       "ONC",
+       "2027-06-28",
+       300.65
+      ],
+      [
+       "ic-ovr-onc-htl-20270726-nosale-w51",
+       "ONC",
+       "2027-07-26",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20270823-nosale-w51",
+       "ONC",
+       "2027-08-23",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20270927-nosale-w51",
+       "ONC",
+       "2027-09-27",
+       466.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271025-nosale-w51",
+       "ONC",
+       "2027-10-25",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271122-nosale-w51",
+       "ONC",
+       "2027-11-22",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20271227-nosale-w51",
+       "ONC",
+       "2027-12-27",
+       423.64
+      ],
+      [
+       "ic-ovr-smo-htl-20261228-sale-w51",
+       "SMO",
+       "2026-12-28",
+       651.6
+      ],
+      [
+       "ic-ovr-smo-htl-20270125-sale-w51",
+       "SMO",
+       "2027-01-25",
+       136.63
+      ],
+      [
+       "ic-ovr-smo-htl-20270726-sale-w51",
+       "SMO",
+       "2027-07-26",
+       130.88
+      ],
+      [
+       "ic-ovr-smo-htl-20270823-sale-w51",
+       "SMO",
+       "2027-08-23",
+       99.71
+      ],
+      [
+       "ic-ovr-smo-htl-20270927-sale-w51",
+       "SMO",
+       "2027-09-27",
+       94.96
+      ],
+      [
+       "ic-ovr-smo-htl-20271025-sale-w51",
+       "SMO",
+       "2027-10-25",
+       191.72
+      ],
+      [
+       "ic-ovr-smo-htl-20271122-sale-w51",
+       "SMO",
+       "2027-11-22",
+       148.84
+      ],
+      [
+       "ic-ovr-smo-htl-20271227-sale-w51",
+       "SMO",
+       "2027-12-27",
+       265.16
+      ]
+     ],
+     "pass": true
+    },
+    "I7_minimums": {
+     "group_min": 4000.0,
+     "group_weeks_below": [
+      "2027-01-25",
+      "2027-03-29",
+      "2027-04-05",
+      "2027-04-12",
+      "2027-04-19",
+      "2027-04-26",
+      "2027-05-03"
+     ],
+     "group_lowest": 3124.0,
+     "group_lowest_week": "2027-04-26",
+     "entities": {
+      "TUT": {
+       "min": 200.0,
+       "weeks_below": 9,
+       "first": "2026-12-21",
+       "lowest": -707.7,
+       "lowest_week": "2027-01-25",
+       "negative_weeks": 7
+      },
+      "ILT": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.0,
+       "lowest_week": "2027-10-25",
+       "negative_weeks": 0
+      },
+      "SMO": {
+       "min": 250,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 252.7,
+       "lowest_week": "2027-12-27",
+       "negative_weeks": 0
+      },
+      "ONC": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.2,
+       "lowest_week": "2027-12-27",
+       "negative_weeks": 0
+      },
+      "KGP": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.4,
+       "lowest_week": "2027-06-28",
+       "negative_weeks": 0
+      },
+      "BOB": {
+       "min": 200.0,
+       "weeks_below": 4,
+       "first": "2027-01-11",
+       "lowest": 137.6,
+       "lowest_week": "2027-01-18",
+       "negative_weeks": 0
+      },
+      "HTL": {
+       "min": 200.0,
+       "weeks_below": 2,
+       "first": "2027-05-17",
+       "lowest": -52.2,
+       "lowest_week": "2027-05-24",
+       "negative_weeks": 1
+      }
+     },
+     "closing_2027_12_27": 11972.6
+    },
+    "I8_each_item_counted_once": {
+     "breaks": [],
+     "pass": true
+    },
+    "I9_model_oneoffs_fully_reversed": {},
+    "I9b_model_tax_left_after_base_reversal": {
+     "SMO": -232.0
+    }
+   },
+   "Upside_NexxusOff": {
+    "I1_opening_eq_prev_closing_app": {
+     "breaks": [],
+     "pass": true
+    },
+    "I1b_first_opening_eq_bank_11Dec": {
+     "bank_date": "2026-12-11",
+     "diff": {
+      "TUT": 0.0,
+      "ILT": 0.0,
+      "SMO": 0.0,
+      "ONC": 0.0,
+      "KGP": 0.0,
+      "BOB": 0.0,
+      "HTL": 0.0
+     },
+     "group_app": 6330.826,
+     "group_bank": 6330.825,
+     "pass": true
+    },
+    "I2_entity_flows_eq_delta_app": {
+     "breaks": [],
+     "n": 0,
+     "pass": true
+    },
+    "I2b_group_net_eq_delta_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       -3.032
+      ],
+      [
+       "2027-06-07",
+       -3.031
+      ],
+      [
+       "2027-06-14",
+       -3.032
+      ],
+      [
+       "2027-06-21",
+       -3.03
+      ],
+      [
+       "2027-06-28",
+       -3.032
+      ],
+      [
+       "2027-07-05",
+       -3.031
+      ],
+      [
+       "2027-07-12",
+       -3.032
+      ],
+      [
+       "2027-07-19",
+       -3.031
+      ],
+      [
+       "2027-07-26",
+       -3.031
+      ],
+      [
+       "2027-08-02",
+       -3.031
+      ],
+      [
+       "2027-08-09",
+       -3.031
+      ],
+      [
+       "2027-08-16",
+       -3.031
+      ],
+      [
+       "2027-08-23",
+       -3.031
+      ],
+      [
+       "2027-08-30",
+       -3.031
+      ],
+      [
+       "2027-09-06",
+       -3.031
+      ],
+      [
+       "2027-09-13",
+       -3.032
+      ],
+      [
+       "2027-09-20",
+       -3.031
+      ],
+      [
+       "2027-09-27",
+       -3.031
+      ],
+      [
+       "2027-10-04",
+       -3.031
+      ],
+      [
+       "2027-10-11",
+       -3.032
+      ],
+      [
+       "2027-10-18",
+       -3.031
+      ],
+      [
+       "2027-10-25",
+       -3.031
+      ],
+      [
+       "2027-11-01",
+       -3.031
+      ],
+      [
+       "2027-11-08",
+       -3.031
+      ],
+      [
+       "2027-11-15",
+       -3.031
+      ],
+      [
+       "2027-11-22",
+       -3.031
+      ],
+      [
+       "2027-11-29",
+       -3.032
+      ],
+      [
+       "2027-12-06",
+       -3.031
+      ],
+      [
+       "2027-12-13",
+       -3.031
+      ],
+      [
+       "2027-12-20",
+       -3.032
+      ],
+      [
+       "2027-12-27",
+       -3.031
+      ]
+     ],
+     "n": 31,
+     "sum": -93.968,
+     "pass": false
+    },
+    "I2c_group_sections_eq_net_app": {
+     "max": 0.002,
+     "pass": true
+    },
+    "I2d_group_sections_eq_sum_entity_cats_ex_ic_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       3.017
+      ],
+      [
+       "2027-06-07",
+       3.024
+      ],
+      [
+       "2027-06-14",
+       3.027
+      ],
+      [
+       "2027-06-21",
+       3.023
+      ],
+      [
+       "2027-06-28",
+       3.032
+      ],
+      [
+       "2027-07-05",
+       3.025
+      ],
+      [
+       "2027-07-12",
+       3.015
+      ],
+      [
+       "2027-07-19",
+       3.019
+      ],
+      [
+       "2027-07-26",
+       3.009
+      ],
+      [
+       "2027-08-02",
+       2.997
+      ]
+     ],
+     "n": 31,
+     "sum": 93.633,
+     "pass": false
+    },
+    "I3_group_eq_sum_entities_app": {
+     "breaks": [
+      [
+       "2027-03-22",
+       -0.051
+      ],
+      [
+       "2027-03-29",
+       -0.06
+      ],
+      [
+       "2027-04-05",
+       -0.076
+      ],
+      [
+       "2027-04-12",
+       -0.081
+      ],
+      [
+       "2027-04-19",
+       -0.102
+      ],
+      [
+       "2027-04-26",
+       -0.119
+      ],
+      [
+       "2027-05-03",
+       -0.14
+      ],
+      [
+       "2027-05-10",
+       -0.14
+      ],
+      [
+       "2027-05-17",
+       -0.153
+      ],
+      [
+       "2027-05-24",
+       -0.164
+      ]
+     ],
+     "n": 41,
+     "max": 0.524,
+     "pass": false
+    },
+    "I4c_model_sweeps_minus_reversal_items_residual": {
+     "residuals": [
+      [
+       "SMO",
+       "2027-01-25",
+       -1.0
+      ],
+      [
+       "SMO",
+       "2027-07-26",
+       1.0
+      ],
+      [
+       "ONC",
+       "2026-12-28",
+       413.6
+      ],
+      [
+       "ONC",
+       "2027-05-24",
+       10.9
+      ],
+      [
+       "KGP",
+       "2026-12-28",
+       7.3
+      ],
+      [
+       "KGP",
+       "2027-05-24",
+       -7.3
+      ],
+      [
+       "BOB",
+       "2027-06-28",
+       -121.6
+      ]
+     ],
+     "n": 7,
+     "pass": false
+    },
+    "I4_ic_net_zero_engine": {
+     "model (her sweeps, incl. no-sale delta)": {
+      "max_week_abs": 0.01,
+      "pass": true
+     },
+     "item-ic": {
+      "max_week_abs": 0.0,
+      "pass": true
+     }
+    },
+    "I4b_ic_net_zero_app": {
+     "max_week_abs": 0.01,
+     "pass": true
+    },
+    "I5_monthly_eq_sum_weekly_engine": {
+     "breaks": [],
+     "pass": true
+    },
+    "I5b_annual_eq_sum_monthly_engine": {
+     "breaks": [],
+     "pass": true,
+     "FY_by_week_start": {
+      "2026": {
+       "opening": 6330.8,
+       "flows": -383.0,
+       "closing": 5947.9
+      },
+      "2027": {
+       "opening": 5947.9,
+       "flows": 6714.5,
+       "closing": 12662.4
+      }
+     }
+    },
+    "I5c_app_monthly_vs_engine": {},
+    "I6_sweeps": {
+     "donor_below_min_after_item_sweep": [],
+     "net_ic_out_week_and_below_min": [],
+     "tut_sweeps": [],
+     "sweeps_below_50": [],
+     "htl_to_entity_transfers": [
+      [
+       "ic-ovr-bob-htl-20270628-nosale-w51",
+       "BOB",
+       "2027-06-28",
+       79.94
+      ],
+      [
+       "ic-ovr-bob-htl-20270726-nosale-w51",
+       "BOB",
+       "2027-07-26",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20270823-nosale-w51",
+       "BOB",
+       "2027-08-23",
+       282.4
+      ],
+      [
+       "ic-ovr-bob-htl-20270927-nosale-w51",
+       "BOB",
+       "2027-09-27",
+       325.3
+      ],
+      [
+       "ic-ovr-bob-htl-20271025-nosale-w51",
+       "BOB",
+       "2027-10-25",
+       241.95
+      ],
+      [
+       "ic-ovr-bob-htl-20271122-nosale-w51",
+       "BOB",
+       "2027-11-22",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20271227-nosale-w51",
+       "BOB",
+       "2027-12-27",
+       230.2
+      ],
+      [
+       "ic-ovr-ilt-htl-20270301-sale-w51",
+       "ILT",
+       "2027-03-01",
+       130.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20261228-nosale-w51",
+       "KGP",
+       "2026-12-28",
+       521.57
+      ],
+      [
+       "ic-ovr-kgp-htl-20270524-nosale-w51",
+       "KGP",
+       "2027-05-24",
+       159.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20270628-nosale-w51",
+       "KGP",
+       "2027-06-28",
+       396.04
+      ],
+      [
+       "ic-ovr-kgp-htl-20270726-nosale-w51",
+       "KGP",
+       "2027-07-26",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20270830-nosale-w51",
+       "KGP",
+       "2027-08-30",
+       323.4
+      ],
+      [
+       "ic-ovr-kgp-htl-20270927-nosale-w51",
+       "KGP",
+       "2027-09-27",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271025-nosale-w51",
+       "KGP",
+       "2027-10-25",
+       312.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271129-nosale-w51",
+       "KGP",
+       "2027-11-29",
+       400.39
+      ],
+      [
+       "ic-ovr-kgp-htl-20271227-nosale-w51",
+       "KGP",
+       "2027-12-27",
+       396.92
+      ],
+      [
+       "ic-ovr-onc-htl-20261228-nosale-w51",
+       "ONC",
+       "2026-12-28",
+       953.83
+      ],
+      [
+       "ic-ovr-onc-htl-20270524-nosale-w51",
+       "ONC",
+       "2027-05-24",
+       268.82
+      ],
+      [
+       "ic-ovr-onc-htl-20270628-nosale-w51",
+       "ONC",
+       "2027-06-28",
+       300.65
+      ],
+      [
+       "ic-ovr-onc-htl-20270726-nosale-w51",
+       "ONC",
+       "2027-07-26",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20270823-nosale-w51",
+       "ONC",
+       "2027-08-23",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20270927-nosale-w51",
+       "ONC",
+       "2027-09-27",
+       466.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271025-nosale-w51",
+       "ONC",
+       "2027-10-25",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271122-nosale-w51",
+       "ONC",
+       "2027-11-22",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20271227-nosale-w51",
+       "ONC",
+       "2027-12-27",
+       423.64
+      ],
+      [
+       "ic-ovr-smo-htl-20261228-sale-w51",
+       "SMO",
+       "2026-12-28",
+       651.6
+      ],
+      [
+       "ic-ovr-smo-htl-20270125-sale-w51",
+       "SMO",
+       "2027-01-25",
+       136.63
+      ],
+      [
+       "ic-ovr-smo-htl-20270726-sale-w51",
+       "SMO",
+       "2027-07-26",
+       130.88
+      ],
+      [
+       "ic-ovr-smo-htl-20270823-sale-w51",
+       "SMO",
+       "2027-08-23",
+       99.71
+      ],
+      [
+       "ic-ovr-smo-htl-20270927-sale-w51",
+       "SMO",
+       "2027-09-27",
+       94.96
+      ],
+      [
+       "ic-ovr-smo-htl-20271025-sale-w51",
+       "SMO",
+       "2027-10-25",
+       191.72
+      ],
+      [
+       "ic-ovr-smo-htl-20271122-sale-w51",
+       "SMO",
+       "2027-11-22",
+       148.84
+      ],
+      [
+       "ic-ovr-smo-htl-20271227-sale-w51",
+       "SMO",
+       "2027-12-27",
+       265.16
+      ]
+     ],
+     "pass": true
+    },
+    "I7_minimums": {
+     "group_min": 4000.0,
+     "group_weeks_below": [
+      "2027-04-26"
+     ],
+     "group_lowest": 3707.8,
+     "group_lowest_week": "2027-04-26",
+     "entities": {
+      "TUT": {
+       "min": 200.0,
+       "weeks_below": 7,
+       "first": "2026-12-21",
+       "lowest": -546.1,
+       "lowest_week": "2027-01-11",
+       "negative_weeks": 6
+      },
+      "ILT": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.0,
+       "lowest_week": "2027-10-25",
+       "negative_weeks": 0
+      },
+      "SMO": {
+       "min": 250,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 250.3,
+       "lowest_week": "2027-04-26",
+       "negative_weeks": 0
+      },
+      "ONC": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.2,
+       "lowest_week": "2027-12-27",
+       "negative_weeks": 0
+      },
+      "KGP": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.4,
+       "lowest_week": "2027-06-28",
+       "negative_weeks": 0
+      },
+      "BOB": {
+       "min": 200.0,
+       "weeks_below": 4,
+       "first": "2027-01-11",
+       "lowest": 137.6,
+       "lowest_week": "2027-01-18",
+       "negative_weeks": 0
+      },
+      "HTL": {
+       "min": 200.0,
+       "weeks_below": 2,
+       "first": "2027-05-17",
+       "lowest": 7.8,
+       "lowest_week": "2027-05-24",
+       "negative_weeks": 0
+      }
+     },
+     "closing_2027_12_27": 12662.4
+    },
+    "I8_each_item_counted_once": {
+     "breaks": [],
+     "pass": true
+    },
+    "I9_model_oneoffs_fully_reversed": {},
+    "I9b_model_tax_left_after_base_reversal": {
+     "SMO": -232.0
+    }
+   },
+   "Base_NexxusOn": {
+    "I1_opening_eq_prev_closing_app": {
+     "breaks": [],
+     "pass": true
+    },
+    "I1b_first_opening_eq_bank_11Dec": {
+     "bank_date": "2026-12-11",
+     "diff": {
+      "TUT": 0.0,
+      "ILT": 0.0,
+      "SMO": 0.0,
+      "ONC": 0.0,
+      "KGP": 0.0,
+      "BOB": 0.0,
+      "HTL": 0.0
+     },
+     "group_app": 6330.826,
+     "group_bank": 6330.825,
+     "pass": true
+    },
+    "I2_entity_flows_eq_delta_app": {
+     "breaks": [],
+     "n": 0,
+     "pass": true
+    },
+    "I2b_group_net_eq_delta_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       -3.032
+      ],
+      [
+       "2027-06-07",
+       -3.031
+      ],
+      [
+       "2027-06-14",
+       -3.032
+      ],
+      [
+       "2027-06-21",
+       -3.03
+      ],
+      [
+       "2027-06-28",
+       -3.032
+      ],
+      [
+       "2027-07-05",
+       -3.031
+      ],
+      [
+       "2027-07-12",
+       -3.032
+      ],
+      [
+       "2027-07-19",
+       -3.031
+      ],
+      [
+       "2027-07-26",
+       -3.031
+      ],
+      [
+       "2027-08-02",
+       -3.031
+      ],
+      [
+       "2027-08-09",
+       -3.031
+      ],
+      [
+       "2027-08-16",
+       -3.031
+      ],
+      [
+       "2027-08-23",
+       -3.031
+      ],
+      [
+       "2027-08-30",
+       -3.031
+      ],
+      [
+       "2027-09-06",
+       -3.031
+      ],
+      [
+       "2027-09-13",
+       -3.032
+      ],
+      [
+       "2027-09-20",
+       -3.031
+      ],
+      [
+       "2027-09-27",
+       -3.031
+      ],
+      [
+       "2027-10-04",
+       -3.031
+      ],
+      [
+       "2027-10-11",
+       -3.032
+      ],
+      [
+       "2027-10-18",
+       -3.031
+      ],
+      [
+       "2027-10-25",
+       -3.031
+      ],
+      [
+       "2027-11-01",
+       -3.031
+      ],
+      [
+       "2027-11-08",
+       -3.031
+      ],
+      [
+       "2027-11-15",
+       -3.031
+      ],
+      [
+       "2027-11-22",
+       -3.031
+      ],
+      [
+       "2027-11-29",
+       -3.032
+      ],
+      [
+       "2027-12-06",
+       -3.031
+      ],
+      [
+       "2027-12-13",
+       -3.031
+      ],
+      [
+       "2027-12-20",
+       -3.032
+      ],
+      [
+       "2027-12-27",
+       -3.031
+      ]
+     ],
+     "n": 31,
+     "sum": -93.968,
+     "pass": false
+    },
+    "I2c_group_sections_eq_net_app": {
+     "max": 0.002,
+     "pass": true
+    },
+    "I2d_group_sections_eq_sum_entity_cats_ex_ic_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       3.038
+      ],
+      [
+       "2027-06-07",
+       3.027
+      ],
+      [
+       "2027-06-14",
+       3.033
+      ],
+      [
+       "2027-06-21",
+       3.034
+      ],
+      [
+       "2027-06-28",
+       3.049
+      ],
+      [
+       "2027-07-05",
+       3.037
+      ],
+      [
+       "2027-07-12",
+       3.022
+      ],
+      [
+       "2027-07-19",
+       3.03
+      ],
+      [
+       "2027-07-26",
+       3.023
+      ],
+      [
+       "2027-08-02",
+       3.015
+      ]
+     ],
+     "n": 31,
+     "sum": 93.981,
+     "pass": false
+    },
+    "I3_group_eq_sum_entities_app": {
+     "breaks": [],
+     "n": 0,
+     "max": 0.0,
+     "pass": true
+    },
+    "I4c_model_sweeps_minus_reversal_items_residual": {
+     "residuals": [
+      [
+       "SMO",
+       "2027-01-25",
+       -1.0
+      ],
+      [
+       "SMO",
+       "2027-07-26",
+       1.0
+      ],
+      [
+       "ONC",
+       "2027-01-18",
+       35.8
+      ],
+      [
+       "ONC",
+       "2027-02-15",
+       388.8
+      ],
+      [
+       "BOB",
+       "2027-01-18",
+       -121.6
+      ]
+     ],
+     "n": 5,
+     "pass": false
+    },
+    "I4_ic_net_zero_engine": {
+     "model (her sweeps, incl. no-sale delta)": {
+      "max_week_abs": 0.01,
+      "pass": true
+     },
+     "item-ic": {
+      "max_week_abs": 0.0,
+      "pass": true
+     }
+    },
+    "I4b_ic_net_zero_app": {
+     "max_week_abs": 0.01,
+     "pass": true
+    },
+    "I5_monthly_eq_sum_weekly_engine": {
+     "breaks": [],
+     "pass": true
+    },
+    "I5b_annual_eq_sum_monthly_engine": {
+     "breaks": [],
+     "pass": true,
+     "FY_by_week_start": {
+      "2026": {
+       "opening": 6330.8,
+       "flows": -347.1,
+       "closing": 5983.7
+      },
+      "2027": {
+       "opening": 5983.7,
+       "flows": 4224.9,
+       "closing": 10208.6
+      }
+     }
+    },
+    "I5c_app_monthly_vs_engine": {},
+    "I6_sweeps": {
+     "donor_below_min_after_item_sweep": [],
+     "net_ic_out_week_and_below_min": [],
+     "tut_sweeps": [],
+     "sweeps_below_50": [],
+     "htl_to_entity_transfers": [
+      [
+       "ic-ovr-bob-htl-20261228-sale-w51",
+       "BOB",
+       "2026-12-28",
+       140.67
+      ],
+      [
+       "ic-ovr-bob-htl-20270118-sale-w51",
+       "BOB",
+       "2027-01-18",
+       965.37
+      ],
+      [
+       "ic-ovr-ilt-htl-20270301-sale-w51",
+       "ILT",
+       "2027-03-01",
+       130.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20261228-sale-w51",
+       "KGP",
+       "2026-12-28",
+       763.39
+      ],
+      [
+       "ic-ovr-kgp-htl-20270118-sale-w51",
+       "KGP",
+       "2027-01-18",
+       810.83
+      ],
+      [
+       "ic-ovr-onc-htl-20261228-sale-w51",
+       "ONC",
+       "2026-12-28",
+       1393.13
+      ],
+      [
+       "ic-ovr-onc-htl-20270118-sale-w51",
+       "ONC",
+       "2027-01-18",
+       1530.87
+      ],
+      [
+       "ic-ovr-onc-htl-20270215-sale-w51",
+       "ONC",
+       "2027-02-15",
+       396.4
+      ],
+      [
+       "ic-ovr-smo-htl-20261228-sale-w51",
+       "SMO",
+       "2026-12-28",
+       651.6
+      ],
+      [
+       "ic-ovr-smo-htl-20270125-sale-w51",
+       "SMO",
+       "2027-01-25",
+       136.63
+      ],
+      [
+       "ic-ovr-smo-htl-20270726-sale-w51",
+       "SMO",
+       "2027-07-26",
+       130.88
+      ],
+      [
+       "ic-ovr-smo-htl-20270823-sale-w51",
+       "SMO",
+       "2027-08-23",
+       99.71
+      ],
+      [
+       "ic-ovr-smo-htl-20270927-sale-w51",
+       "SMO",
+       "2027-09-27",
+       94.96
+      ],
+      [
+       "ic-ovr-smo-htl-20271025-sale-w51",
+       "SMO",
+       "2027-10-25",
+       191.72
+      ],
+      [
+       "ic-ovr-smo-htl-20271122-sale-w51",
+       "SMO",
+       "2027-11-22",
+       148.84
+      ],
+      [
+       "ic-ovr-smo-htl-20271227-sale-w51",
+       "SMO",
+       "2027-12-27",
+       265.16
+      ]
+     ],
+     "pass": true
+    },
+    "I7_minimums": {
+     "group_min": 4000.0,
+     "group_weeks_below": [],
+     "group_lowest": 4443.4,
+     "group_lowest_week": "2027-01-25",
+     "entities": {
+      "TUT": {
+       "min": 200.0,
+       "weeks_below": 9,
+       "first": "2026-12-21",
+       "lowest": -707.7,
+       "lowest_week": "2027-01-25",
+       "negative_weeks": 7
+      },
+      "ILT": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.0,
+       "lowest_week": "2027-10-25",
+       "negative_weeks": 0
+      },
+      "SMO": {
+       "min": 250,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 250.3,
+       "lowest_week": "2027-10-04",
+       "negative_weeks": 0
+      },
+      "ONC": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.1,
+       "lowest_week": "2027-03-22",
+       "negative_weeks": 0
+      },
+      "KGP": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 0.1,
+       "lowest_week": "2027-02-08",
+       "negative_weeks": 0
+      },
+      "BOB": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.3,
+       "lowest_week": "2027-12-27",
+       "negative_weeks": 0
+      },
+      "HTL": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 2152.0,
+       "lowest_week": "2026-12-21",
+       "negative_weeks": 0
+      }
+     },
+     "closing_2027_12_27": 10208.6
+    },
+    "I8_each_item_counted_once": {
+     "breaks": [],
+     "pass": true
+    },
+    "I9_model_oneoffs_fully_reversed": {},
+    "I9b_model_tax_left_after_base_reversal": {
+     "SMO": -232.0,
+     "ONC": -129.3,
+     "KGP": -129.3
+    }
+   },
+   "Upside_NexxusOn": {
+    "I1_opening_eq_prev_closing_app": {
+     "breaks": [],
+     "pass": true
+    },
+    "I1b_first_opening_eq_bank_11Dec": {
+     "bank_date": "2026-12-11",
+     "diff": {
+      "TUT": 0.0,
+      "ILT": 0.0,
+      "SMO": 0.0,
+      "ONC": 0.0,
+      "KGP": 0.0,
+      "BOB": 0.0,
+      "HTL": 0.0
+     },
+     "group_app": 6330.826,
+     "group_bank": 6330.825,
+     "pass": true
+    },
+    "I2_entity_flows_eq_delta_app": {
+     "breaks": [],
+     "n": 0,
+     "pass": true
+    },
+    "I2b_group_net_eq_delta_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       -3.032
+      ],
+      [
+       "2027-06-07",
+       -3.031
+      ],
+      [
+       "2027-06-14",
+       -3.032
+      ],
+      [
+       "2027-06-21",
+       -3.03
+      ],
+      [
+       "2027-06-28",
+       -3.032
+      ],
+      [
+       "2027-07-05",
+       -3.031
+      ],
+      [
+       "2027-07-12",
+       -3.032
+      ],
+      [
+       "2027-07-19",
+       -3.031
+      ],
+      [
+       "2027-07-26",
+       -3.031
+      ],
+      [
+       "2027-08-02",
+       -3.031
+      ],
+      [
+       "2027-08-09",
+       -3.031
+      ],
+      [
+       "2027-08-16",
+       -3.031
+      ],
+      [
+       "2027-08-23",
+       -3.031
+      ],
+      [
+       "2027-08-30",
+       -3.031
+      ],
+      [
+       "2027-09-06",
+       -3.031
+      ],
+      [
+       "2027-09-13",
+       -3.032
+      ],
+      [
+       "2027-09-20",
+       -3.031
+      ],
+      [
+       "2027-09-27",
+       -3.031
+      ],
+      [
+       "2027-10-04",
+       -3.031
+      ],
+      [
+       "2027-10-11",
+       -3.032
+      ],
+      [
+       "2027-10-18",
+       -3.031
+      ],
+      [
+       "2027-10-25",
+       -3.031
+      ],
+      [
+       "2027-11-01",
+       -3.031
+      ],
+      [
+       "2027-11-08",
+       -3.031
+      ],
+      [
+       "2027-11-15",
+       -3.031
+      ],
+      [
+       "2027-11-22",
+       -3.031
+      ],
+      [
+       "2027-11-29",
+       -3.032
+      ],
+      [
+       "2027-12-06",
+       -3.031
+      ],
+      [
+       "2027-12-13",
+       -3.031
+      ],
+      [
+       "2027-12-20",
+       -3.032
+      ],
+      [
+       "2027-12-27",
+       -3.031
+      ]
+     ],
+     "n": 31,
+     "sum": -93.968,
+     "pass": false
+    },
+    "I2c_group_sections_eq_net_app": {
+     "max": 0.002,
+     "pass": true
+    },
+    "I2d_group_sections_eq_sum_entity_cats_ex_ic_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       3.038
+      ],
+      [
+       "2027-06-07",
+       3.027
+      ],
+      [
+       "2027-06-14",
+       3.033
+      ],
+      [
+       "2027-06-21",
+       3.034
+      ],
+      [
+       "2027-06-28",
+       3.049
+      ],
+      [
+       "2027-07-05",
+       3.037
+      ],
+      [
+       "2027-07-12",
+       3.022
+      ],
+      [
+       "2027-07-19",
+       3.03
+      ],
+      [
+       "2027-07-26",
+       3.023
+      ],
+      [
+       "2027-08-02",
+       3.015
+      ]
+     ],
+     "n": 31,
+     "sum": 93.981,
+     "pass": false
+    },
+    "I3_group_eq_sum_entities_app": {
+     "breaks": [],
+     "n": 0,
+     "max": 0.0,
+     "pass": true
+    },
+    "I4c_model_sweeps_minus_reversal_items_residual": {
+     "residuals": [
+      [
+       "SMO",
+       "2027-01-25",
+       -1.0
+      ],
+      [
+       "SMO",
+       "2027-07-26",
+       1.0
+      ],
+      [
+       "ONC",
+       "2027-01-18",
+       35.8
+      ],
+      [
+       "ONC",
+       "2027-02-15",
+       388.8
+      ],
+      [
+       "BOB",
+       "2027-01-18",
+       -121.6
+      ]
+     ],
+     "n": 5,
+     "pass": false
+    },
+    "I4_ic_net_zero_engine": {
+     "model (her sweeps, incl. no-sale delta)": {
+      "max_week_abs": 0.01,
+      "pass": true
+     },
+     "item-ic": {
+      "max_week_abs": 0.0,
+      "pass": true
+     }
+    },
+    "I4b_ic_net_zero_app": {
+     "max_week_abs": 0.01,
+     "pass": true
+    },
+    "I5_monthly_eq_sum_weekly_engine": {
+     "breaks": [],
+     "pass": true
+    },
+    "I5b_annual_eq_sum_monthly_engine": {
+     "breaks": [],
+     "pass": true,
+     "FY_by_week_start": {
+      "2026": {
+       "opening": 6330.8,
+       "flows": -347.1,
+       "closing": 5983.7
+      },
+      "2027": {
+       "opening": 5983.7,
+       "flows": 3836.1,
+       "closing": 9819.9
+      }
+     }
+    },
+    "I5c_app_monthly_vs_engine": {},
+    "I6_sweeps": {
+     "donor_below_min_after_item_sweep": [],
+     "net_ic_out_week_and_below_min": [],
+     "tut_sweeps": [],
+     "sweeps_below_50": [],
+     "htl_to_entity_transfers": [
+      [
+       "ic-ovr-bob-htl-20261228-sale-w51",
+       "BOB",
+       "2026-12-28",
+       140.67
+      ],
+      [
+       "ic-ovr-bob-htl-20270118-sale-w51",
+       "BOB",
+       "2027-01-18",
+       965.37
+      ],
+      [
+       "ic-ovr-ilt-htl-20270301-sale-w51",
+       "ILT",
+       "2027-03-01",
+       130.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20261228-sale-w51",
+       "KGP",
+       "2026-12-28",
+       763.39
+      ],
+      [
+       "ic-ovr-kgp-htl-20270118-sale-w51",
+       "KGP",
+       "2027-01-18",
+       810.83
+      ],
+      [
+       "ic-ovr-onc-htl-20261228-sale-w51",
+       "ONC",
+       "2026-12-28",
+       1393.13
+      ],
+      [
+       "ic-ovr-onc-htl-20270118-sale-w51",
+       "ONC",
+       "2027-01-18",
+       1530.87
+      ],
+      [
+       "ic-ovr-onc-htl-20270215-sale-w51",
+       "ONC",
+       "2027-02-15",
+       396.4
+      ],
+      [
+       "ic-ovr-smo-htl-20261228-sale-w51",
+       "SMO",
+       "2026-12-28",
+       651.6
+      ],
+      [
+       "ic-ovr-smo-htl-20270125-sale-w51",
+       "SMO",
+       "2027-01-25",
+       136.63
+      ],
+      [
+       "ic-ovr-smo-htl-20270726-sale-w51",
+       "SMO",
+       "2027-07-26",
+       130.88
+      ],
+      [
+       "ic-ovr-smo-htl-20270823-sale-w51",
+       "SMO",
+       "2027-08-23",
+       99.71
+      ],
+      [
+       "ic-ovr-smo-htl-20270927-sale-w51",
+       "SMO",
+       "2027-09-27",
+       94.96
+      ],
+      [
+       "ic-ovr-smo-htl-20271025-sale-w51",
+       "SMO",
+       "2027-10-25",
+       191.72
+      ],
+      [
+       "ic-ovr-smo-htl-20271122-sale-w51",
+       "SMO",
+       "2027-11-22",
+       148.84
+      ],
+      [
+       "ic-ovr-smo-htl-20271227-sale-w51",
+       "SMO",
+       "2027-12-27",
+       265.16
+      ]
+     ],
+     "pass": true
+    },
+    "I7_minimums": {
+     "group_min": 4000.0,
+     "group_weeks_below": [],
+     "group_lowest": 5983.7,
+     "group_lowest_week": "2026-12-28",
+     "entities": {
+      "TUT": {
+       "min": 200.0,
+       "weeks_below": 7,
+       "first": "2026-12-21",
+       "lowest": -546.1,
+       "lowest_week": "2027-01-11",
+       "negative_weeks": 6
+      },
+      "ILT": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.0,
+       "lowest_week": "2027-10-25",
+       "negative_weeks": 0
+      },
+      "SMO": {
+       "min": 250,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 251.0,
+       "lowest_week": "2027-12-06",
+       "negative_weeks": 0
+      },
+      "ONC": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.3,
+       "lowest_week": "2027-02-22",
+       "negative_weeks": 0
+      },
+      "KGP": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 0.0,
+       "lowest_week": "2027-01-04",
+       "negative_weeks": 0
+      },
+      "BOB": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.6,
+       "lowest_week": "2027-01-25",
+       "negative_weeks": 0
+      },
+      "HTL": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 1415.2,
+       "lowest_week": "2027-11-22",
+       "negative_weeks": 0
+      }
+     },
+     "closing_2027_12_27": 9819.9
+    },
+    "I8_each_item_counted_once": {
+     "breaks": [],
+     "pass": true
+    },
+    "I9_model_oneoffs_fully_reversed": {},
+    "I9b_model_tax_left_after_base_reversal": {
+     "SMO": -232.0,
+     "ONC": -129.3,
+     "KGP": -129.3
+    }
+   },
+   "Downside": {
+    "I1_opening_eq_prev_closing_app": {
+     "breaks": [],
+     "pass": true
+    },
+    "I1b_first_opening_eq_bank_11Dec": {
+     "bank_date": "2026-12-11",
+     "diff": {
+      "TUT": 0.0,
+      "ILT": 0.0,
+      "SMO": 0.0,
+      "ONC": 0.0,
+      "KGP": 0.0,
+      "BOB": 0.0,
+      "HTL": 0.0
+     },
+     "group_app": 6330.826,
+     "group_bank": 6330.825,
+     "pass": true
+    },
+    "I2_entity_flows_eq_delta_app": {
+     "breaks": [],
+     "n": 0,
+     "pass": true
+    },
+    "I2b_group_net_eq_delta_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       -3.032
+      ],
+      [
+       "2027-06-07",
+       -3.031
+      ],
+      [
+       "2027-06-14",
+       -3.032
+      ],
+      [
+       "2027-06-21",
+       -3.03
+      ],
+      [
+       "2027-06-28",
+       -3.032
+      ],
+      [
+       "2027-07-05",
+       -3.031
+      ],
+      [
+       "2027-07-12",
+       -3.032
+      ],
+      [
+       "2027-07-19",
+       -3.031
+      ],
+      [
+       "2027-07-26",
+       -3.031
+      ],
+      [
+       "2027-08-02",
+       -3.031
+      ],
+      [
+       "2027-08-09",
+       -3.031
+      ],
+      [
+       "2027-08-16",
+       -3.031
+      ],
+      [
+       "2027-08-23",
+       -3.031
+      ],
+      [
+       "2027-08-30",
+       -3.031
+      ],
+      [
+       "2027-09-06",
+       -3.031
+      ],
+      [
+       "2027-09-13",
+       -3.032
+      ],
+      [
+       "2027-09-20",
+       -3.031
+      ],
+      [
+       "2027-09-27",
+       -3.031
+      ],
+      [
+       "2027-10-04",
+       -3.031
+      ],
+      [
+       "2027-10-11",
+       -3.032
+      ],
+      [
+       "2027-10-18",
+       -3.031
+      ],
+      [
+       "2027-10-25",
+       -3.031
+      ],
+      [
+       "2027-11-01",
+       -3.031
+      ],
+      [
+       "2027-11-08",
+       -3.031
+      ],
+      [
+       "2027-11-15",
+       -3.031
+      ],
+      [
+       "2027-11-22",
+       -3.031
+      ],
+      [
+       "2027-11-29",
+       -3.032
+      ],
+      [
+       "2027-12-06",
+       -3.031
+      ],
+      [
+       "2027-12-13",
+       -3.031
+      ],
+      [
+       "2027-12-20",
+       -3.032
+      ],
+      [
+       "2027-12-27",
+       -3.031
+      ]
+     ],
+     "n": 31,
+     "sum": -93.968,
+     "pass": false
+    },
+    "I2c_group_sections_eq_net_app": {
+     "max": 0.002,
+     "pass": true
+    },
+    "I2d_group_sections_eq_sum_entity_cats_ex_ic_app": {
+     "breaks": [
+      [
+       "2027-05-31",
+       3.017
+      ],
+      [
+       "2027-06-07",
+       3.024
+      ],
+      [
+       "2027-06-14",
+       3.027
+      ],
+      [
+       "2027-06-21",
+       3.023
+      ],
+      [
+       "2027-06-28",
+       3.032
+      ],
+      [
+       "2027-07-05",
+       3.025
+      ],
+      [
+       "2027-07-12",
+       3.015
+      ],
+      [
+       "2027-07-19",
+       3.019
+      ],
+      [
+       "2027-07-26",
+       3.009
+      ],
+      [
+       "2027-08-02",
+       2.997
+      ]
+     ],
+     "n": 31,
+     "sum": 93.631,
+     "pass": false
+    },
+    "I3_group_eq_sum_entities_app": {
+     "breaks": [
+      [
+       "2027-03-22",
+       -0.051
+      ],
+      [
+       "2027-03-29",
+       -0.06
+      ],
+      [
+       "2027-04-05",
+       -0.076
+      ],
+      [
+       "2027-04-12",
+       -0.081
+      ],
+      [
+       "2027-04-19",
+       -0.102
+      ],
+      [
+       "2027-04-26",
+       -0.119
+      ],
+      [
+       "2027-05-03",
+       -0.14
+      ],
+      [
+       "2027-05-10",
+       -0.14
+      ],
+      [
+       "2027-05-17",
+       -0.153
+      ],
+      [
+       "2027-05-24",
+       -0.164
+      ]
+     ],
+     "n": 41,
+     "max": 0.524,
+     "pass": false
+    },
+    "I4c_model_sweeps_minus_reversal_items_residual": {
+     "residuals": [
+      [
+       "SMO",
+       "2027-01-25",
+       -1.0
+      ],
+      [
+       "SMO",
+       "2027-07-26",
+       1.0
+      ],
+      [
+       "ONC",
+       "2026-12-28",
+       413.6
+      ],
+      [
+       "ONC",
+       "2027-05-24",
+       10.9
+      ],
+      [
+       "KGP",
+       "2026-12-28",
+       7.3
+      ],
+      [
+       "KGP",
+       "2027-05-24",
+       -7.3
+      ],
+      [
+       "BOB",
+       "2027-06-28",
+       -121.6
+      ]
+     ],
+     "n": 7,
+     "pass": false
+    },
+    "I4_ic_net_zero_engine": {
+     "model (her sweeps, incl. no-sale delta)": {
+      "max_week_abs": 0.01,
+      "pass": true
+     },
+     "item-ic": {
+      "max_week_abs": 0.0,
+      "pass": true
+     }
+    },
+    "I4b_ic_net_zero_app": {
+     "max_week_abs": 0.01,
+     "pass": true
+    },
+    "I5_monthly_eq_sum_weekly_engine": {
+     "breaks": [],
+     "pass": true
+    },
+    "I5b_annual_eq_sum_monthly_engine": {
+     "breaks": [],
+     "pass": true,
+     "FY_by_week_start": {
+      "2026": {
+       "opening": 6330.8,
+       "flows": -383.0,
+       "closing": 5947.9
+      },
+      "2027": {
+       "opening": 5947.9,
+       "flows": 2309.9,
+       "closing": 8257.8
+      }
+     }
+    },
+    "I5c_app_monthly_vs_engine": {},
+    "I6_sweeps": {
+     "donor_below_min_after_item_sweep": [],
+     "net_ic_out_week_and_below_min": [],
+     "tut_sweeps": [],
+     "sweeps_below_50": [],
+     "htl_to_entity_transfers": [
+      [
+       "ic-ovr-bob-htl-20270628-nosale-w51",
+       "BOB",
+       "2027-06-28",
+       79.94
+      ],
+      [
+       "ic-ovr-bob-htl-20270726-nosale-w51",
+       "BOB",
+       "2027-07-26",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20270823-nosale-w51",
+       "BOB",
+       "2027-08-23",
+       282.4
+      ],
+      [
+       "ic-ovr-bob-htl-20270927-nosale-w51",
+       "BOB",
+       "2027-09-27",
+       325.3
+      ],
+      [
+       "ic-ovr-bob-htl-20271025-nosale-w51",
+       "BOB",
+       "2027-10-25",
+       241.95
+      ],
+      [
+       "ic-ovr-bob-htl-20271122-nosale-w51",
+       "BOB",
+       "2027-11-22",
+       230.2
+      ],
+      [
+       "ic-ovr-bob-htl-20271227-nosale-w51",
+       "BOB",
+       "2027-12-27",
+       230.2
+      ],
+      [
+       "ic-ovr-ilt-htl-20270301-nosale-w51",
+       "ILT",
+       "2027-03-01",
+       130.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20261228-nosale-w51",
+       "KGP",
+       "2026-12-28",
+       521.57
+      ],
+      [
+       "ic-ovr-kgp-htl-20270524-nosale-w51",
+       "KGP",
+       "2027-05-24",
+       159.7
+      ],
+      [
+       "ic-ovr-kgp-htl-20270628-nosale-w51",
+       "KGP",
+       "2027-06-28",
+       396.04
+      ],
+      [
+       "ic-ovr-kgp-htl-20270726-nosale-w51",
+       "KGP",
+       "2027-07-26",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20270830-nosale-w51",
+       "KGP",
+       "2027-08-30",
+       323.4
+      ],
+      [
+       "ic-ovr-kgp-htl-20270927-nosale-w51",
+       "KGP",
+       "2027-09-27",
+       287.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271025-nosale-w51",
+       "KGP",
+       "2027-10-25",
+       312.92
+      ],
+      [
+       "ic-ovr-kgp-htl-20271129-nosale-w51",
+       "KGP",
+       "2027-11-29",
+       400.39
+      ],
+      [
+       "ic-ovr-kgp-htl-20271227-nosale-w51",
+       "KGP",
+       "2027-12-27",
+       396.92
+      ],
+      [
+       "ic-ovr-onc-htl-20261228-nosale-w51",
+       "ONC",
+       "2026-12-28",
+       953.83
+      ],
+      [
+       "ic-ovr-onc-htl-20270524-nosale-w51",
+       "ONC",
+       "2027-05-24",
+       268.82
+      ],
+      [
+       "ic-ovr-onc-htl-20270628-nosale-w51",
+       "ONC",
+       "2027-06-28",
+       300.65
+      ],
+      [
+       "ic-ovr-onc-htl-20270726-nosale-w51",
+       "ONC",
+       "2027-07-26",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20270823-nosale-w51",
+       "ONC",
+       "2027-08-23",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20270927-nosale-w51",
+       "ONC",
+       "2027-09-27",
+       466.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271025-nosale-w51",
+       "ONC",
+       "2027-10-25",
+       305.57
+      ],
+      [
+       "ic-ovr-onc-htl-20271122-nosale-w51",
+       "ONC",
+       "2027-11-22",
+       308.85
+      ],
+      [
+       "ic-ovr-onc-htl-20271227-nosale-w51",
+       "ONC",
+       "2027-12-27",
+       423.64
+      ],
+      [
+       "ic-ovr-smo-htl-20261228-nosale-w51",
+       "SMO",
+       "2026-12-28",
+       651.6
+      ],
+      [
+       "ic-ovr-smo-htl-20270125-nosale-w51",
+       "SMO",
+       "2027-01-25",
+       136.63
+      ],
+      [
+       "ic-ovr-smo-htl-20270726-nosale-w51",
+       "SMO",
+       "2027-07-26",
+       130.88
+      ],
+      [
+       "ic-ovr-smo-htl-20270823-nosale-w51",
+       "SMO",
+       "2027-08-23",
+       99.71
+      ],
+      [
+       "ic-ovr-smo-htl-20270927-nosale-w51",
+       "SMO",
+       "2027-09-27",
+       94.96
+      ],
+      [
+       "ic-ovr-smo-htl-20271025-nosale-w51",
+       "SMO",
+       "2027-10-25",
+       191.72
+      ],
+      [
+       "ic-ovr-smo-htl-20271122-nosale-w51",
+       "SMO",
+       "2027-11-22",
+       148.84
+      ],
+      [
+       "ic-ovr-smo-htl-20271227-nosale-w51",
+       "SMO",
+       "2027-12-27",
+       265.16
+      ]
+     ],
+     "pass": true
+    },
+    "I7_minimums": {
+     "group_min": 4000.0,
+     "group_weeks_below": [
+      "2027-01-25",
+      "2027-02-22",
+      "2027-03-29",
+      "2027-04-05",
+      "2027-04-12",
+      "2027-04-19",
+      "2027-04-26",
+      "2027-05-03",
+      "2027-05-10",
+      "2027-05-17",
+      "2027-05-24",
+      "2027-05-31",
+      "2027-06-28",
+      "2027-10-25"
+     ],
+     "group_lowest": 2495.9,
+     "group_lowest_week": "2027-04-26",
+     "entities": {
+      "TUT": {
+       "min": 200.0,
+       "weeks_below": 8,
+       "first": "2026-12-21",
+       "lowest": -597.4,
+       "lowest_week": "2027-01-25",
+       "negative_weeks": 6
+      },
+      "ILT": {
+       "min": 200.0,
+       "weeks_below": 3,
+       "first": "2027-03-22",
+       "lowest": -84.1,
+       "lowest_week": "2027-03-29",
+       "negative_weeks": 2
+      },
+      "SMO": {
+       "min": 250,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 251.8,
+       "lowest_week": "2027-08-30",
+       "negative_weeks": 0
+      },
+      "ONC": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 200.2,
+       "lowest_week": "2027-12-27",
+       "negative_weeks": 0
+      },
+      "KGP": {
+       "min": 200.0,
+       "weeks_below": 0,
+       "first": null,
+       "lowest": 201.4,
+       "lowest_week": "2027-06-28",
+       "negative_weeks": 0
+      },
+      "BOB": {
+       "min": 200.0,
+       "weeks_below": 4,
+       "first": "2027-01-11",
+       "lowest": 137.6,
+       "lowest_week": "2027-01-18",
+       "negative_weeks": 0
+      },
+      "HTL": {
+       "min": 200.0,
+       "weeks_below": 5,
+       "first": "2027-04-19",
+       "lowest": -523.5,
+       "lowest_week": "2027-05-24",
+       "negative_weeks": 2
+      }
+     },
+     "closing_2027_12_27": 8257.8
+    },
+    "I8_each_item_counted_once": {
+     "breaks": [],
+     "pass": true
+    },
+    "I9_model_oneoffs_fully_reversed": {},
+    "I9b_model_tax_left_after_base_reversal": {
+     "SMO": -232.0
+    }
+   }
+  },
+  "model_doc": {
+   "TUT": 0.077,
+   "ILT": 0.1,
+   "SMO": 0.074,
+   "ONC": 0.032,
+   "KGP": 0.086,
+   "BOB": 0.019,
+   "HTL": 0.058,
+   "group_eop_minus_sum_entities": 0.001,
+   "group_eop_minus_bop_minus_net_sum": -93.966,
+   "scen_delta_sum_cats_minus_flow": {
+    "HTL": 0.0,
+    "ONC": 0.0,
+    "KGP": 0.0,
+    "BOB": 0.0
+   },
+   "scen_ic_delta_net_by_week_max": 0.01
+  },
+  "calendar": {
+   "n_weeks": 55,
+   "all_mondays": true,
+   "consecutive": true,
+   "weeks_starting_2027": 52,
+   "last_week": "2027-12-27",
+   "last_week_ends": "2028-01-02",
+   "iso53_week_in_horizon": [
+    "2026-12-28"
+   ],
+   "weekNums_wrong": [
+    [
+     "2027-01-04",
+     2,
+     1
+    ],
+    [
+     "2027-01-11",
+     3,
+     2
+    ],
+    [
+     "2027-01-18",
+     4,
+     3
+    ],
+    [
+     "2027-01-25",
+     5,
+     4
+    ],
+    [
+     "2027-12-20",
+     52,
+     51
+    ],
+    [
+     "2027-12-27",
+     53,
+     52
+    ]
+   ],
+   "weekNums_wrong_count": 52,
+   "flows_in_week_2026-12-28_(1-3 Jan 2027 inside, booked Dec-26)_Base_NexxusOn": -216.7,
+   "flows_in_week_2027-12-27_(28 Dec-2 Jan 2028 inside, booked FY27)_Base_NexxusOn": -1021.8,
+   "flows_in_week_2026-12-28_(1-3 Jan 2027 inside, booked Dec-26)_Downside": -265.6,
+   "flows_in_week_2027-12-27_(28 Dec-2 Jan 2028 inside, booked FY27)_Downside": -811.1
+  },
+  "timing_items": [
+   {
+    "id": "tim-w51-htl-corptax",
+    "legs": {
+     "2027-01-04": -327.537
+    },
+    "stored_pay": {
+     "2027-01-04": -327.537
+    },
+    "legs_outside_horizon": {},
+    "in_horizon_matches": true
+   },
+   {
+    "id": "tim-w51-htl-dno",
+    "legs": {
+     "2026-12-07": -100.0,
+     "2026-12-28": 100.0
+    },
+    "stored_pay": {
+     "2026-12-28": 100
+    },
+    "legs_outside_horizon": {
+     "2026-12-07": -100.0
+    },
+    "in_horizon_matches": true
+   }
+  ],
+  "facility_items": {
+   "adj-fxfrt-bob-down-w51": {
+    "draws": 553.8,
+    "repaid": -431.9,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 134.4,
+    "peak_outstanding": 214.5
+   },
+   "adj-fxfrt-bob-salebase-w51": {
+    "draws": 58.8,
+    "repaid": -60.5,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": -0.0,
+    "peak_outstanding": 58.8
+   },
+   "adj-fxfrt-kgp-down-w51": {
+    "draws": 320.3,
+    "repaid": -275.3,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 53.0,
+    "peak_outstanding": 230.7
+   },
+   "adj-fxfrt-kgp-salebase-w51": {
+    "draws": 50.3,
+    "repaid": 0,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [
+     [
+      "2027-04-12",
+      -4.089,
+      0
+     ],
+     [
+      "2027-04-19",
+      -45.989,
+      0
+     ],
+     [
+      "2027-04-05",
+      -1.741,
+      0
+     ]
+    ],
+    "n_mismatch": 3,
+    "outstanding_at_horizon_end": 50.3,
+    "peak_outstanding": 50.3
+   },
+   "adj-fxfrt-onc-down-w51": {
+    "draws": 976.1,
+    "repaid": -810.6,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 189.1,
+    "peak_outstanding": 419.7
+   },
+   "adj-fxfrt-onc-salebase-w51": {
+    "draws": 86.8,
+    "repaid": -89.4,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": -0.0,
+    "peak_outstanding": 86.8
+   },
+   "adj-fxfrt-smo-down-w51": {
+    "draws": 963.2,
+    "repaid": -681.1,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 301.9,
+    "peak_outstanding": 399.0
+   },
+   "adj-fxfrt-smo-nxbase-w51": {
+    "draws": 1361.7,
+    "repaid": -960.7,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 429.0,
+    "peak_outstanding": 434.1
+   },
+   "adj-fxfrt-smo-nxup-w51": {
+    "draws": 1361.7,
+    "repaid": -960.7,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 429.0,
+    "peak_outstanding": 434.1
+   },
+   "adj-fxfrt-smo-salebase-w51": {
+    "draws": 166.3,
+    "repaid": -171.3,
+    "lag_weeks": 12,
+    "fee": 1.03,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 0.0,
+    "peak_outstanding": 166.3
+   },
+   "adj-hsbc1m-tut-base-w51": {
+    "draws": 6246.4,
+    "repaid": -4952.9,
+    "lag_weeks": 10,
+    "fee": 1.0,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 1293.5,
+    "peak_outstanding": 1293.5
+   },
+   "adj-hsbc1m-tut-down-w51": {
+    "draws": 5773.1,
+    "repaid": -4829.3,
+    "lag_weeks": 10,
+    "fee": 1.0,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 943.8,
+    "peak_outstanding": 1293.5
+   },
+   "adj-hsbc1m-tut-up-w51": {
+    "draws": 6246.4,
+    "repaid": -4952.9,
+    "lag_weeks": 10,
+    "fee": 1.0,
+    "repay_schedule_mismatches": [],
+    "n_mismatch": 0,
+    "outstanding_at_horizon_end": 1293.5,
+    "peak_outstanding": 1293.5
+   }
+  },
+  "facility_debt_left_in_entity_leaving_group": {
+   "Base_NexxusOn": [
+    {
+     "item": "adj-fxfrt-kgp-salebase-w51",
+     "entity": "KGP",
+     "entity_cash_swept_to_HTL_week": "2027-01-25",
+     "drawn_not_repaid": 50.3
+    }
+   ]
+  },
+  "hsbc_id_facility": {
+   "limit_gbp": 1000.0,
+   "weekly": [
+    {
+     "w": "2026-12-14",
+     "draw_gbp": 0.0,
+     "repay_gbp": 103.8,
+     "owed_gbp": 343.0
+    },
+    {
+     "w": "2026-12-21",
+     "draw_gbp": 584.7,
+     "repay_gbp": 138.8,
+     "owed_gbp": 788.9
+    },
+    {
+     "w": "2026-12-28",
+     "draw_gbp": 211.0,
+     "repay_gbp": 411.2,
+     "owed_gbp": 588.7
+    },
+    {
+     "w": "2027-01-04",
+     "draw_gbp": 0.0,
+     "repay_gbp": 74.1,
+     "owed_gbp": 514.6
+    },
+    {
+     "w": "2027-01-11",
+     "draw_gbp": 0.0,
+     "repay_gbp": 320.7,
+     "owed_gbp": 193.9
+    },
+    {
+     "w": "2027-01-18",
+     "draw_gbp": 0.0,
+     "repay_gbp": 193.9,
+     "owed_gbp": 0.0
+    },
+    {
+     "w": "2027-01-25",
+     "draw_gbp": 0.0,
+     "repay_gbp": 0.0,
+     "owed_gbp": 0.0
+    }
+   ],
+   "max_owed_after_draw_gbp": 999.9,
+   "app_vs_engine_cash_max": 0.0
+  }
+ },
+ "properties": {
+  "P1_receipt_never_lowers_cash": {
+   "n": 100,
+   "violations": [],
+   "pass": true
+  },
+  "P2_payment_never_raises_cash": {
+   "n": 100,
+   "violations": [],
+   "pass": true
+  },
+  "P1b_receipt_on_financed_line": {
+   "typed_on_line_delta_TUT_from_wk": [
+    -0.0,
+    48.08,
+    300.0,
+    300.0
+   ],
+   "plain_adj_delta_TUT_from_wk": [
+    300.0,
+    300.0,
+    300.0,
+    300.0
+   ],
+   "end_delta_typed": 300.0,
+   "end_delta_plain": 300.0,
+   "min_delta": -0.0,
+   "pass": true
+  },
+  "P_app_spot_checks": {
+   "rcpt|Downside|ONC": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_delta_nonzero": {
+     "ONC": [
+      0.0,
+      500.0,
+      0.0,
+      500.0
+     ]
+    }
+   },
+   "pmt|Base_NexxusOn|HTL": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "app_delta_nonzero": {
+     "HTL": [
+      0.0,
+      -1234.5,
+      -1234.5,
+      0.0
+     ]
+    }
+   },
+   "idfline|Base_NexxusOff": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_delta_nonzero": {
+     "TUT": [
+      0.0,
+      300.0,
+      0.0,
+      300.0
+     ]
+    }
+   },
+   "idfplain|Base_NexxusOff": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_delta_nonzero": {
+     "TUT": [
+      0.0,
+      300.0,
+      0.0,
+      300.0
+     ]
+    }
+   },
+   "pay_first|Base_NexxusOff": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_delta_nonzero": {
+     "SMO": [
+      -777.0,
+      -777.0,
+      -777.0,
+      -777.0
+     ]
+    }
+   },
+   "pay_last|Base_NexxusOff": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_delta_nonzero": {
+     "SMO": [
+      0.0,
+      -777.0,
+      -777.0,
+      0.0
+     ]
+    }
+   }
+  },
+  "P3_P5_levers": {
+   "Base_NexxusOff|refi": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 25000.0,
+    "sum_pay_of_changed_items": 25000.0,
+    "entities_delta_end": {
+     "HTL": 25000.0
+    },
+    "pass": true
+   },
+   "Base_NexxusOff|shopify": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -146.2,
+    "sum_pay_of_changed_items": -146.2,
+    "entities_delta_end": {
+     "ILT": -146.2
+    },
+    "pass": true
+   },
+   "Base_NexxusOff|goglobal": {
+    "items_on": 3,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -1900.0,
+    "sum_pay_of_changed_items": -1900.0,
+    "entities_delta_end": {
+     "HTL": -1900.0
+    },
+    "pass": true
+   },
+   "Base_NexxusOff|flexport": {
+    "items_on": 49,
+    "items_off": 66,
+    "foreign_items": [],
+    "group_delta_end": -733.3,
+    "sum_pay_of_changed_items": -733.3,
+    "entities_delta_end": {
+     "SMO": 9.0,
+     "ONC": 4.5,
+     "KGP": -5.0,
+     "BOB": -1.8,
+     "HTL": -740.0
+    },
+    "pass": true
+   },
+   "Base_NexxusOff|hsbc": {
+    "items_on": 2,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 1220.9,
+    "sum_pay_of_changed_items": 1220.9,
+    "entities_delta_end": {
+     "TUT": 1220.9
+    },
+    "pass": true
+   },
+   "Upside_NexxusOff|refi": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 25000.0,
+    "sum_pay_of_changed_items": 25000.0,
+    "entities_delta_end": {
+     "HTL": 25000.0
+    },
+    "pass": true
+   },
+   "Upside_NexxusOff|shopify": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -146.2,
+    "sum_pay_of_changed_items": -146.2,
+    "entities_delta_end": {
+     "ILT": -146.2
+    },
+    "pass": true
+   },
+   "Upside_NexxusOff|goglobal": {
+    "items_on": 3,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -1900.0,
+    "sum_pay_of_changed_items": -1900.0,
+    "entities_delta_end": {
+     "HTL": -1900.0
+    },
+    "pass": true
+   },
+   "Upside_NexxusOff|flexport": {
+    "items_on": 49,
+    "items_off": 66,
+    "foreign_items": [],
+    "group_delta_end": -733.3,
+    "sum_pay_of_changed_items": -733.3,
+    "entities_delta_end": {
+     "SMO": -1.0,
+     "ONC": 4.5,
+     "KGP": -5.0,
+     "BOB": -1.8,
+     "HTL": -730.0
+    },
+    "pass": true
+   },
+   "Upside_NexxusOff|hsbc": {
+    "items_on": 2,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 1220.9,
+    "sum_pay_of_changed_items": 1220.9,
+    "entities_delta_end": {
+     "TUT": 1220.9
+    },
+    "pass": true
+   },
+   "Base_NexxusOn|refi": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 25000.0,
+    "sum_pay_of_changed_items": 25000.0,
+    "entities_delta_end": {
+     "HTL": 25000.0
+    },
+    "pass": true
+   },
+   "Base_NexxusOn|shopify": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -146.2,
+    "sum_pay_of_changed_items": -146.2,
+    "entities_delta_end": {
+     "ILT": -146.2
+    },
+    "pass": true
+   },
+   "Base_NexxusOn|goglobal": {
+    "items_on": 3,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -1900.0,
+    "sum_pay_of_changed_items": -1900.0,
+    "entities_delta_end": {
+     "HTL": -1900.0
+    },
+    "pass": true
+   },
+   "Base_NexxusOn|flexport": {
+    "items_on": 0,
+    "items_off": 4,
+    "foreign_items": [],
+    "group_delta_end": -41.0,
+    "sum_pay_of_changed_items": -41.0,
+    "entities_delta_end": {
+     "SMO": 5.0,
+     "ONC": 2.6,
+     "KGP": -50.3,
+     "BOB": 1.8
+    },
+    "pass": true
+   },
+   "Base_NexxusOn|hsbc": {
+    "items_on": 2,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 1220.9,
+    "sum_pay_of_changed_items": 1220.9,
+    "entities_delta_end": {
+     "TUT": 1220.9
+    },
+    "pass": true
+   },
+   "Upside_NexxusOn|refi": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 25000.0,
+    "sum_pay_of_changed_items": 25000.0,
+    "entities_delta_end": {
+     "HTL": 25000.0
+    },
+    "pass": true
+   },
+   "Upside_NexxusOn|shopify": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -146.2,
+    "sum_pay_of_changed_items": -146.2,
+    "entities_delta_end": {
+     "ILT": -146.2
+    },
+    "pass": true
+   },
+   "Upside_NexxusOn|goglobal": {
+    "items_on": 3,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -1900.0,
+    "sum_pay_of_changed_items": -1900.0,
+    "entities_delta_end": {
+     "HTL": -1900.0
+    },
+    "pass": true
+   },
+   "Upside_NexxusOn|flexport": {
+    "items_on": 0,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 0.0,
+    "sum_pay_of_changed_items": 0.0,
+    "entities_delta_end": {},
+    "pass": true
+   },
+   "Upside_NexxusOn|hsbc": {
+    "items_on": 2,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 1220.9,
+    "sum_pay_of_changed_items": 1220.9,
+    "entities_delta_end": {
+     "TUT": 1220.9
+    },
+    "pass": true
+   },
+   "Downside|refi": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 20000.0,
+    "sum_pay_of_changed_items": 20000.0,
+    "entities_delta_end": {
+     "HTL": 20000.0
+    },
+    "pass": true
+   },
+   "Downside|shopify": {
+    "items_on": 1,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -146.2,
+    "sum_pay_of_changed_items": -146.2,
+    "entities_delta_end": {
+     "ILT": -146.2
+    },
+    "pass": true
+   },
+   "Downside|goglobal": {
+    "items_on": 3,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": -1900.0,
+    "sum_pay_of_changed_items": -1900.0,
+    "entities_delta_end": {
+     "HTL": -1900.0
+    },
+    "pass": true
+   },
+   "Downside|flexport": {
+    "items_on": 47,
+    "items_off": 65,
+    "foreign_items": [],
+    "group_delta_end": -614.4,
+    "sum_pay_of_changed_items": -614.4,
+    "entities_delta_end": {
+     "SMO": -2.1,
+     "ONC": 4.5,
+     "KGP": -5.0,
+     "BOB": -1.8,
+     "HTL": -610.0
+    },
+    "pass": true
+   },
+   "Downside|hsbc": {
+    "items_on": 2,
+    "items_off": 0,
+    "foreign_items": [],
+    "group_delta_end": 876.7,
+    "sum_pay_of_changed_items": 876.7,
+    "entities_delta_end": {
+     "TUT": 876.7
+    },
+    "pass": true
+   }
+  },
+  "P5b_app_lever_runs_vs_engine": {
+   "lever|Base_NexxusOff|refi": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOff|shopify": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOff|goglobal": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOff|flexport": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOff|hsbc": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOff|ALL": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|refi": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|shopify": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|goglobal": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|flexport": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|hsbc": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Upside_NexxusOff|ALL": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Base_NexxusOn|refi": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Base_NexxusOn|shopify": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Base_NexxusOn|goglobal": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Base_NexxusOn|flexport": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Base_NexxusOn|hsbc": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Base_NexxusOn|ALL": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|refi": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|shopify": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|goglobal": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|flexport": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|hsbc": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Upside_NexxusOn|ALL": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "lever|Downside|refi": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Downside|shopify": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Downside|goglobal": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Downside|flexport": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Downside|hsbc": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "lever|Downside|ALL": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   }
+  },
+  "P5c_app_contamination_fresh_vs_sequential": {
+   "max_entity_closing_diff": {
+    "Base_NexxusOff": 0.0,
+    "Upside_NexxusOff": 0.0,
+    "Base_NexxusOn": 0.0,
+    "Upside_NexxusOn": 0.0,
+    "Downside": 0.0
+   },
+   "pass": true
+  },
+  "P4_nexxus": {
+   "Base": {
+    "proceeds": {
+     "off": {
+      "ONC": 0,
+      "BOB": 0,
+      "HTL": 0
+     },
+     "on": {
+      "ONC": 3542.3,
+      "BOB": 3064.9,
+      "HTL": 2142.8
+     }
+    },
+    "proceeds_total_on": 8750.0,
+    "last_proceeds_week": "2027-03-29",
+    "TUT_ILT_SMO_category_changes_on_vs_off": {
+     "TUT": {},
+     "ILT": {},
+     "SMO": {
+      "ic": {
+       "sum": 410.0,
+       "max_week": 250.0
+      },
+      "pos": {
+       "sum": -406.0,
+       "max_week": 156.9
+      }
+     }
+    },
+    "TUT_ILT_SMO_items_changing": [
+     [
+      "adj-fxfrt-smo-nxbase-w51",
+      "SMO",
+      "off",
+      401.0
+     ],
+     [
+      "adj-fxfrt-smo-salebase-w51",
+      "SMO",
+      "on",
+      -5.0
+     ],
+     [
+      "adj-fxpc-nxoff-smo-w51",
+      "SMO",
+      "off",
+      0
+     ],
+     [
+      "ic-mesw-smo-2026-12-28-base-w51",
+      "SMO",
+      "on",
+      190.0
+     ],
+     [
+      "ic-mesw-smo-2026-12-28-nxoff-w51",
+      "SMO",
+      "off",
+      80.0
+     ],
+     [
+      "ic-mesw-smo-2027-01-25-nxoff-w51",
+      "SMO",
+      "off",
+      0
+     ],
+     [
+      "ic-mesw-smo-2027-02-22-base-w51",
+      "SMO",
+      "on",
+      0
+     ],
+     [
+      "ic-mesw-smo-2027-02-22-nxoff-w51",
+      "SMO",
+      "off",
+      140.0
+     ],
+     [
+      "ic-mesw-smo-2027-03-29-nxoff-w51",
+      "SMO",
+      "off",
+      250.0
+     ],
+     [
+      "ic-mesw-smo-2027-04-26-base-w51",
+      "SMO",
+      "on",
+      170.0
+     ],
+     [
+      "ic-mesw-smo-2027-04-26-nxoff-w51",
+      "SMO",
+      "off",
+      250.0
+     ],
+     [
+      "ic-mesw-smo-2027-05-31-base-w51",
+      "SMO",
+      "on",
+      510.0
+     ],
+     [
+      "ic-mesw-smo-2027-05-31-nxoff-w51",
+      "SMO",
+      "off",
+      430.0
+     ],
+     [
+      "ic-mesw-smo-2027-06-28-base-w51",
+      "SMO",
+      "on",
+      350.0
+     ],
+     [
+      "ic-mesw-smo-2027-06-28-nxoff-w51",
+      "SMO",
+      "off",
+      210.0
+     ],
+     [
+      "ic-mesw-smo-2027-07-26-base-w51",
+      "SMO",
+      "on",
+      260.0
+     ],
+     [
+      "ic-mesw-smo-2027-07-26-nxoff-w51",
+      "SMO",
+      "off",
+      300.0
+     ],
+     [
+      "ic-mesw-smo-2027-08-30-base-w51",
+      "SMO",
+      "on",
+      220.0
+     ],
+     [
+      "ic-mesw-smo-2027-08-30-nxoff-w51",
+      "SMO",
+      "off",
+      310.0
+     ],
+     [
+      "ic-mesw-smo-2027-09-27-base-w51",
+      "SMO",
+      "on",
+      120.0
+     ],
+     [
+      "ic-mesw-smo-2027-09-27-nxoff-w51",
+      "SMO",
+      "off",
+      190.0
+     ],
+     [
+      "ic-mesw-smo-2027-10-25-base-w51",
+      "SMO",
+      "on",
+      90.0
+     ],
+     [
+      "ic-mesw-smo-2027-10-25-nxoff-w51",
+      "SMO",
+      "off",
+      150.0
+     ],
+     [
+      "ic-mesw-smo-2027-11-29-base-w51",
+      "SMO",
+      "on",
+      280.0
+     ],
+     [
+      "ic-mesw-smo-2027-11-29-nxoff-w51",
+      "SMO",
+      "off",
+      280.0
+     ],
+     [
+      "ic-mesw-smo-2027-12-27-base-w51",
+      "SMO",
+      "on",
+      150.0
+     ],
+     [
+      "ic-mesw-smo-2027-12-27-nxoff-w51",
+      "SMO",
+      "off",
+      160.0
+     ]
+    ],
+    "n_TUT_ILT_SMO_items_changing": 27,
+    "post_completion_flows_on_case": {
+     "ONC": {
+      "cobros": 497.8,
+      "pos": -382.2,
+      "mkt": -70.3,
+      "ic": -300.0
+     },
+     "KGP": {},
+     "BOB": {
+      "cobros": 845.7,
+      "pos": -593.8,
+      "mkt": -118.0,
+      "opex": -469.8,
+      "ic": -230.0
+     }
+    },
+    "group_end_on_minus_off": -1764.0
+   },
+   "Upside": {
+    "proceeds": {
+     "off": {
+      "ONC": 0,
+      "BOB": 0,
+      "HTL": 0
+     },
+     "on": {
+      "ONC": 3542.3,
+      "BOB": 3064.9,
+      "HTL": 2142.8
+     }
+    },
+    "proceeds_total_on": 8750.0,
+    "last_proceeds_week": "2027-03-01",
+    "TUT_ILT_SMO_category_changes_on_vs_off": {
+     "TUT": {},
+     "ILT": {},
+     "SMO": {
+      "ic": {
+       "sum": 400.0,
+       "max_week": 250.0
+      },
+      "pos": {
+       "sum": -401.0,
+       "max_week": 140.5
+      }
+     }
+    },
+    "TUT_ILT_SMO_items_changing": [
+     [
+      "adj-fxfrt-smo-nxup-w51",
+      "SMO",
+      "off",
+      401.0
+     ],
+     [
+      "adj-fxpc-nxoff-smo-w51",
+      "SMO",
+      "off",
+      0
+     ],
+     [
+      "ic-mesw-smo-2026-12-28-nxoffup-w51",
+      "SMO",
+      "off",
+      80.0
+     ],
+     [
+      "ic-mesw-smo-2026-12-28-up-w51",
+      "SMO",
+      "on",
+      0
+     ],
+     [
+      "ic-mesw-smo-2027-01-25-nxoffup-w51",
+      "SMO",
+      "off",
+      0
+     ],
+     [
+      "ic-mesw-smo-2027-02-22-nxoffup-w51",
+      "SMO",
+      "off",
+      140.0
+     ],
+     [
+      "ic-mesw-smo-2027-02-22-up-w51",
+      "SMO",
+      "on",
+      120.0
+     ],
+     [
+      "ic-mesw-smo-2027-03-29-nxoffup-w51",
+      "SMO",
+      "off",
+      250.0
+     ],
+     [
+      "ic-mesw-smo-2027-04-26-nxoffup-w51",
+      "SMO",
+      "off",
+      310.0
+     ],
+     [
+      "ic-mesw-smo-2027-04-26-up-w51",
+      "SMO",
+      "on",
+      300.0
+     ],
+     [
+      "ic-mesw-smo-2027-05-31-nxoffup-w51",
+      "SMO",
+      "off",
+      500.0
+     ],
+     [
+      "ic-mesw-smo-2027-05-31-up-w51",
+      "SMO",
+      "on",
+      580.0
+     ],
+     [
+      "ic-mesw-smo-2027-06-28-nxoffup-w51",
+      "SMO",
+      "off",
+      260.0
+     ],
+     [
+      "ic-mesw-smo-2027-06-28-up-w51",
+      "SMO",
+      "on",
+      400.0
+     ],
+     [
+      "ic-mesw-smo-2027-07-26-nxoffup-w51",
+      "SMO",
+      "off",
+      300.0
+     ],
+     [
+      "ic-mesw-smo-2027-07-26-up-w51",
+      "SMO",
+      "on",
+      260.0
+     ],
+     [
+      "ic-mesw-smo-2027-08-30-nxoffup-w51",
+      "SMO",
+      "off",
+      310.0
+     ],
+     [
+      "ic-mesw-smo-2027-08-30-up-w51",
+      "SMO",
+      "on",
+      220.0
+     ],
+     [
+      "ic-mesw-smo-2027-09-27-nxoffup-w51",
+      "SMO",
+      "off",
+      190.0
+     ],
+     [
+      "ic-mesw-smo-2027-09-27-up-w51",
+      "SMO",
+      "on",
+      120.0
+     ],
+     [
+      "ic-mesw-smo-2027-10-25-nxoffup-w51",
+      "SMO",
+      "off",
+      150.0
+     ],
+     [
+      "ic-mesw-smo-2027-10-25-up-w51",
+      "SMO",
+      "on",
+      90.0
+     ],
+     [
+      "ic-mesw-smo-2027-11-29-nxoffup-w51",
+      "SMO",
+      "off",
+      280.0
+     ],
+     [
+      "ic-mesw-smo-2027-11-29-up-w51",
+      "SMO",
+      "on",
+      290.0
+     ],
+     [
+      "ic-mesw-smo-2027-12-27-nxoffup-w51",
+      "SMO",
+      "off",
+      150.0
+     ],
+     [
+      "ic-mesw-smo-2027-12-27-up-w51",
+      "SMO",
+      "on",
+      140.0
+     ]
+    ],
+    "n_TUT_ILT_SMO_items_changing": 26,
+    "post_completion_flows_on_case": {
+     "ONC": {
+      "cobros": 546.4,
+      "pos": -866.6,
+      "mkt": -77.2,
+      "ic": -350.0
+     },
+     "KGP": {},
+     "BOB": {
+      "cobros": 907.4,
+      "pos": -880.0,
+      "mkt": -126.9,
+      "opex": -522.0,
+      "ic": -230.0
+     }
+    },
+    "group_end_on_minus_off": -2842.5
+   }
+  },
+  "P3b_app_remove_CH_injection": {
+   "engine_vs_app": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "group_end_delta_app": -5000.0
+  },
+  "P3c_app_remove_hsbc_id": {
+   "engine_vs_app": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "TUT_delta_by_week_app": [
+    134.8,
+    -444.5,
+    -184.4,
+    -88.2,
+    328.5,
+    580.4,
+    580.4
+   ]
+  },
+  "P6_hsbc_id_on_all_collection_changes": {
+   "Base_NexxusOff": {
+    "split_changes_to_financed_lines_total": -504.4,
+    "max_cum_TUT_cash_difference": 194.1,
+    "week": "2027-01-11",
+    "difference_at_horizon_end": -0.0
+   },
+   "Upside_NexxusOff": {
+    "split_changes_to_financed_lines_total": -247.9,
+    "max_cum_TUT_cash_difference": 157.3,
+    "week": "2027-01-11",
+    "difference_at_horizon_end": -0.0
+   },
+   "Base_NexxusOn": {
+    "split_changes_to_financed_lines_total": -504.4,
+    "max_cum_TUT_cash_difference": 194.1,
+    "week": "2027-01-11",
+    "difference_at_horizon_end": -0.0
+   },
+   "Upside_NexxusOn": {
+    "split_changes_to_financed_lines_total": -247.9,
+    "max_cum_TUT_cash_difference": 157.3,
+    "week": "2027-01-11",
+    "difference_at_horizon_end": -0.0
+   },
+   "Downside": {
+    "split_changes_to_financed_lines_total": -4070.3,
+    "max_cum_TUT_cash_difference": 157.3,
+    "week": "2027-01-11",
+    "difference_at_horizon_end": -0.0
+   }
+  }
+ },
+ "stress": {
+  "S1_zero_opening|Base_NexxusOn": {
+   "engine_shift_exact": true,
+   "app_shift_error_max": 0.0,
+   "app_vs_engine": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.137
+   },
+   "group_low_zero_open": -1887.4,
+   "entities_negative_weeks": {
+    "TUT": 12,
+    "ILT": 45,
+    "SMO": 54,
+    "ONC": 53,
+    "KGP": 53,
+    "BOB": 46,
+    "HTL": 1
+   },
+   "pass": true
+  },
+  "S1_zero_opening|Downside": {
+   "engine_shift_exact": true,
+   "app_shift_error_max": 0.0,
+   "app_vs_engine": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "group_low_zero_open": -3834.9,
+   "entities_negative_weeks": {
+    "TUT": 12,
+    "ILT": 31,
+    "SMO": 54,
+    "ONC": 53,
+    "KGP": 46,
+    "BOB": 46,
+    "HTL": 44
+   },
+   "pass": true
+  },
+  "S1b_negative_opening_-1000_each": {
+   "pass": true
+  },
+  "S2_zero_receipts_per_entity_Base_NexxusOff": {
+   "TUT": {
+    "collections_removed": 45156.8,
+    "residual_collections": 0.0,
+    "end_delta": -45156.8,
+    "lowest": -39810.2,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": 1614.1
+   },
+   "ILT": {
+    "collections_removed": 26447.0,
+    "residual_collections": 0.0,
+    "end_delta": -26447.0,
+    "lowest": -26244.1,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   },
+   "SMO": {
+    "collections_removed": 13871.0,
+    "residual_collections": 0.0,
+    "end_delta": -13871.0,
+    "lowest": -13618.3,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   },
+   "ONC": {
+    "collections_removed": 9840.3,
+    "residual_collections": 0.0,
+    "end_delta": -9840.3,
+    "lowest": -9640.1,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   },
+   "KGP": {
+    "collections_removed": 6749.7,
+    "residual_collections": 0.0,
+    "end_delta": -6749.7,
+    "lowest": -6542.0,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   },
+   "BOB": {
+    "collections_removed": 8142.1,
+    "residual_collections": 0.0,
+    "end_delta": -8142.1,
+    "lowest": -7936.9,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   },
+   "HTL": {
+    "collections_removed": 0,
+    "residual_collections": 0,
+    "end_delta": 0.0,
+    "lowest": -52.2,
+    "hsbc_id_repaid_from_collections_that_no_longer_exist": null
+   }
+  },
+  "S2b_app_zero_receipts": {
+   "TUT": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_TUT_idf_repay_total": 1242.5
+   },
+   "SMO": {
+    "app_vs_engine": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "app_TUT_idf_repay_total": 1242.5
+   }
+  },
+  "S3_pay_first|Base_NexxusOff": {
+   "first_week_affected": "2026-12-14",
+   "end_delta": -777.0,
+   "app_vs_engine": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "pass": true
+  },
+  "S3_pay_last|Base_NexxusOff": {
+   "first_week_affected": "2027-12-27",
+   "end_delta": -777.0,
+   "app_vs_engine": {
+    "entity_closing": 0.1,
+    "flow": 0.0027,
+    "group": 0.637
+   },
+   "pass": true
+  },
+  "S4_payment_outside_horizon_or_not_monday": {
+   "pay": {
+    "2028-01-03": -999.0,
+    "2026-12-07": -555.0,
+    "2027-12-31": -333.0,
+    "2027-03-02": -111.0
+   },
+   "app_group_end_delta": 0.0,
+   "app_page_errors": [],
+   "engine_dropped_and_flagged": [
+    [
+     "item",
+     "c-out",
+     "ILT",
+     "2028-01-03",
+     -999.0
+    ],
+    [
+     "item",
+     "c-out",
+     "ILT",
+     "2026-12-07",
+     -555.0
+    ],
+    [
+     "item",
+     "c-out",
+     "ILT",
+     "2027-12-31",
+     -333.0
+    ],
+    [
+     "item",
+     "c-out",
+     "ILT",
+     "2027-03-02",
+     -111.0
+    ]
+   ],
+   "pass_app": false
+  },
+  "S4c_input_validation": {
+   "badsec_oth|Base_NexxusOff": {
+    "app_group_end_delta": 0.0,
+    "app_sum_entities_end_delta": 0.0,
+    "app_group_minus_sum_entities_end": -0.524,
+    "app_page_errors": [],
+    "engine_group_end_delta": -500.0
+   },
+   "newentity|Base_NexxusOff": {
+    "app_group_end_delta": -500.0,
+    "app_sum_entities_end_delta": 0.0,
+    "app_group_minus_sum_entities_end": -500.524,
+    "app_page_errors": [],
+    "engine_group_end_delta": -500.0
+   },
+   "icunknown|Base_NexxusOff": {
+    "app_group_end_delta": 0.0,
+    "app_sum_entities_end_delta": 500.0,
+    "app_group_minus_sum_entities_end": -500.524,
+    "app_page_errors": [],
+    "engine_group_end_delta": 0.0
+   }
+  },
+  "S4b_existing_data_outside_horizon": [
+   [
+    "eln-tut-payrun-ryan-2026-12-07-w51",
+    "typed week 2026-12-07",
+    -223.45
+   ],
+   [
+    "tim-w51-htl-dno",
+    "timing leg 2026-12-07",
+    -100.0
+   ]
+  ],
+  "S5_random_combined": {
+   "seed": 20261215,
+   "count": 300,
+   "items_per_run": "1-8",
+   "amount_range": [
+    -3000,
+    3000
+   ],
+   "sections": [
+    "cobros",
+    "pos",
+    "mkt",
+    "log",
+    "opex",
+    "int",
+    "tax"
+   ],
+   "entities": [
+    "TUT",
+    "ILT",
+    "SMO",
+    "ONC",
+    "KGP",
+    "BOB",
+    "HTL"
+   ],
+   "weeks": "uniform over the 55 horizon weeks",
+   "failures": [],
+   "pass": true,
+   "app_replay": {
+    "rnd|0|Base_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|1|Upside_NexxusOff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "rnd|2|Base_NexxusOff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "rnd|3|Upside_NexxusOff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "rnd|4|Base_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|5|Upside_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|6|Upside_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|7|Upside_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|8|Upside_NexxusOff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "rnd|9|Upside_NexxusOff": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.637
+    },
+    "rnd|10|Upside_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    },
+    "rnd|11|Upside_NexxusOn": {
+     "entity_closing": 0.1,
+     "flow": 0.0027,
+     "group": 0.137
+    }
+   },
+   "app_replay_pass": true
+  },
+  "S6_extreme_amount_1e9": {
+   "end_delta_minus_1e9": 0.0
+  },
+  "S7_app_without_any_item_vs_engine": {
+   "noitems|Base_NexxusOff": {
+    "entity_closing": 0.1,
+    "flow": 0.0,
+    "group": 0.637
+   },
+   "noitems|Base_NexxusOn": {
+    "entity_closing": 0.1,
+    "flow": 0.0,
+    "group": 0.137
+   },
+   "noitems|Downside": {
+    "entity_closing": 0.1,
+    "flow": 0.0,
+    "group": 0.637
+   }
+  }
+ },
+ "findings_auto": [
+  {
+   "id": "C-001",
+   "severity": "MEDIUM",
+   "category": "programming / data integrity",
+   "title": "Cash dated on a key that is not a horizon Monday disappears silently",
+   "evidence": "S4: item ILT opex {'2028-01-03': -999.0, '2026-12-07': -555.0, '2027-12-31': -333.0, '2027-03-02': -111.0} -> app group closing delta 0.0, no page error; engine flags 4 legs. Existing data: [['eln-tut-payrun-ryan-2026-12-07-w51', 'typed week 2026-12-07', -223.45], ['tim-w51-htl-dno', 'timing leg 2026-12-07', -100.0]]",
+   "expected": "Every pay key is a horizon week; anything else is rejected or shown in a 'before / after horizon' bucket",
+   "actual": "Dropped by C() (indexOf<0 -> continue) with no message, including 31 Dec 2027 and a Tuesday inside the horizon",
+   "impact_usd_k": 323.4,
+   "fix": "Validate pay keys on load/save (Monday, inside horizon); add an 'outside horizon' total per item and a control row",
+   "related": "B-006, B-021"
+  },
+  {
+   "id": "C-002",
+   "severity": "MEDIUM",
+   "category": "programming / consolidation",
+   "title": "Items whose section is not a consolidated section are dropped from entity AND group cash",
+   "evidence": "S4c: adj SMO sec 'oth' (a valid entity category) -500 -> app delta 0.0, engine -500.0",
+   "expected": "Item counted, or rejected with a message",
+   "actual": "Silently ignored (C(): if(!s)continue)",
+   "impact_usd_k": 500.0,
+   "fix": "Reject unknown sec on save; load-time check",
+   "related": "A-003 (other fallbacks)"
+  },
+  {
+   "id": "C-003",
+   "severity": "MEDIUM",
+   "category": "consolidation",
+   "title": "Group no longer equals the sum of entities when an item names an entity outside the 7",
+   "evidence": "S4c: item e=NEWCO -500 -> group -500.0, entities 0.0; ic from XYZ +500 -> group 0.0, entities 500.0",
+   "expected": "Group = sum of entities always (protocol 7, '+ any other')",
+   "actual": "Breaks by the item amount, no warning; 0 such items today",
+   "impact_usd_k": 500.0,
+   "fix": "Validate e/from/to against the entity list; group computed as sum of entities",
+   "related": null
+  },
+  {
+   "id": "C-004",
+   "severity": "MEDIUM",
+   "category": "treasury methodology / financing",
+   "title": "HSBC ID facility repayment ignores collection changes entered as adjustments",
+   "evidence": "P1b: same +300 receipt on Argos w/c 4 Jan: typed on the line -> TUT [-0.0, 48.08, 300.0, 300.0]; as an adjustment -> [300.0, 300.0, 300.0, 300.0]. P6: split changes to financed customers ignored: {'Base_NexxusOff': -504.4, 'Upside_NexxusOff': -247.9, 'Base_NexxusOn': -504.4, 'Upside_NexxusOn': -247.9, 'Downside': -4070.3}; TUT cash difference max {'Base_NexxusOff': (194.1, '2027-01-11'), 'Upside_NexxusOff': (157.3, '2027-01-11'), 'Base_NexxusOn': (194.1, '2027-01-11'), 'Upside_NexxusOn': (157.3, '2027-01-11'), 'Downside': (157.3, '2027-01-11')}",
+   "expected": "Facility repaid from the financed collections actually forecast",
+   "actual": "Repaid from model line + typed-line changes only; with all TUT receipts removed TUT still repays 1614.1",
+   "impact_usd_k": 194.1,
+   "fix": "Compute financed collections from the final entity line values (model + every item on those lines)",
+   "related": null
+  },
+  {
+   "id": "C-005",
+   "severity": "LOW",
+   "category": "M&A / financing (assumption to confirm)",
+   "title": "KGP Flexport freight draws swept to HTL before the share sale and never repaid",
+   "evidence": "{'Base_NexxusOn': [{'item': 'adj-fxfrt-kgp-salebase-w51', 'entity': 'KGP', 'entity_cash_swept_to_HTL_week': '2027-01-25', 'drawn_not_repaid': 50.3}]}",
+   "expected": "Draws repaid (as ONC/BOB/SMO, 12 weeks, 3%) or deducted from the share price",
+   "actual": "50.3 drawn 11-25 Jan 2027, swept with KGP cash 25 Jan, no repayment in the horizon",
+   "impact_usd_k": 51.8,
+   "fix": "Confirm cash-free/debt-free terms; either repay before completion or reduce KGP proceeds",
+   "related": null
+  },
+  {
+   "id": "C-006",
+   "severity": "LOW",
+   "category": "consolidation / rounding",
+   "title": "App group closing differs from the sum of its entity closings by up to 0.52 in no-sale views",
+   "evidence": "comparison.app_group_minus_sum_entities {'Base_NexxusOff': {'max': 0.524, 'week': '2027-12-27'}, 'Upside_NexxusOff': {'max': 0.524, 'week': '2027-12-27'}, 'Base_NexxusOn': {'max': 0.001, 'week': '2027-02-01'}, 'Upside_NexxusOn': {'max': 0.001, 'week': '2027-03-01'}, 'Downside': {'max': 0.524, 'week': '2027-12-27'}}; model_doc scen net vs sum entity flows cumulative 0.525",
+   "expected": "Group = sum of entities",
+   "actual": "Group = model group eop + cumulative scen net; entities use scen entity flows",
+   "impact_usd_k": 0.5,
+   "fix": "Derive group as the sum of entities",
+   "related": "A-009 (section gap), A s7"
+  },
+  {
+   "id": "C-007",
+   "severity": "HIGH",
+   "category": "intercompany / consolidation",
+   "title": "Model sweeps and their reversal items (ic-ovr-*) do not cancel (independent reproduction of B-001)",
+   "evidence": "{'Base_NexxusOff': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]], 'Upside_NexxusOff': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]], 'Base_NexxusOn': [['ONC', '2027-02-15', 388.8], ['BOB', '2027-01-18', -121.6]], 'Upside_NexxusOn': [['ONC', '2027-02-15', 388.8], ['BOB', '2027-01-18', -121.6]], 'Downside': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]]}",
+   "expected": "Residual 0 per entity-week",
+   "actual": "ONC +413.6 / +388.8, BOB -121.6 per case",
+   "impact_usd_k": 413.6,
+   "fix": "Regenerate ic-ovr items from the current model ic category; residual test per entity-week",
+   "related": "B-001"
+  },
+  {
+   "id": "C-008",
+   "severity": "MEDIUM",
+   "category": "data integrity",
+   "title": "Group sections exceed the sum of entity categories by ~3.03/week from 31 May 2027 (reproduced)",
+   "evidence": "I2b/I2d per case: sum {'Base_NexxusOff': 93.633, 'Upside_NexxusOff': 93.633, 'Base_NexxusOn': 93.981, 'Upside_NexxusOn': 93.981, 'Downside': 93.631}",
+   "expected": "Sections = sum of entities; net = delta closing",
+   "actual": "Fails 31 weeks",
+   "impact_usd_k": 94.0,
+   "fix": "Re-add the WK50 cfix; load-time invariant",
+   "related": "A-009, B-008"
+  },
+  {
+   "id": "C-009",
+   "severity": "HIGH",
+   "category": "treasury / minimum cash",
+   "title": "Minimum cash breached with no funding or sweep response (reproduced)",
+   "evidence": "{'Base_NexxusOff': {'group_weeks_below_4000': 7, 'group_low': [3124.0, '2027-04-26'], 'entities': {'TUT': [9, -707.7], 'BOB': [4, 137.6], 'HTL': [2, -52.2]}}, 'Upside_NexxusOff': {'group_weeks_below_4000': 1, 'group_low': [3707.8, '2027-04-26'], 'entities': {'TUT': [7, -546.1], 'BOB': [4, 137.6], 'HTL': [2, 7.8]}}, 'Base_NexxusOn': {'group_weeks_below_4000': 0, 'group_low': [4443.4, '2027-01-25'], 'entities': {'TUT': [9, -707.7]}}, 'Upside_NexxusOn': {'group_weeks_below_4000': 0, 'group_low': [5983.7, '2026-12-28'], 'entities': {'TUT': [7, -546.1]}}, 'Downside': {'group_weeks_below_4000': 14, 'group_low': [2495.9, '2027-04-26'], 'entities': {'TUT': [8, -597.4], 'ILT': [3, -84.1], 'BOB': [4, 137.6], 'HTL': [5, -523.5]}}}",
+   "expected": "Group >= 4,000; entities >= 200 (SMO 250)",
+   "actual": "See evidence",
+   "impact_usd_k": 1504.1,
+   "fix": "Flag shortfalls; Joanna to decide funding (HSBC button, injection)",
+   "related": "A-007, B-005"
+  },
+  {
+   "id": "C-010",
+   "severity": "LOW",
+   "category": "dates / aggregation",
+   "title": "Week labels and year boundaries",
+   "evidence": "weekNums wrong 52/55; ISO week 53 = ['2026-12-28']; FY27 by week start includes the w/c 27 Dec 2027 week (28 Dec-2 Jan 2028) and excludes 1-3 Jan 2027 (in the w/c 28 Dec 2026 week)",
+   "expected": "ISO labels; calendar-year boundaries stated",
+   "actual": "Labels wrong; FY by week start",
+   "impact_usd_k": null,
+   "fix": "Use isoWeek(); state the FY convention",
+   "related": "A-020, A-021"
+  },
+  {
+   "id": "C-011",
+   "severity": "LOW",
+   "category": "financing / model limitation",
+   "title": "Closing cash includes facility money still owed at 27 Dec 2027 and the dashboard shows no debt balance",
+   "evidence": "Flexport freight facility outstanding at horizon end: Base/Up Nexxus off 805.5, Downside 678.4, Base on 50.3; HSBC +1M lever adds 1,293.5 (943.8 Downside). Draw/repay schedules tie exactly (10 wks; 12 wks +3%)",
+   "expected": "Closing cash shown with the facility balances owed",
+   "actual": "Gross cash only",
+   "impact_usd_k": 2099.0,
+   "fix": "Add a net-debt / facility balance row per case",
+   "related": "A-006"
+  }
+ ],
+ "findings": [
+  {
+   "id": "C-001",
+   "severity": "MEDIUM",
+   "category": "programming / data integrity",
+   "title": "Cash dated on a key that is not a horizon Monday disappears silently",
+   "evidence": "S4: item ILT opex {'2028-01-03': -999.0, '2026-12-07': -555.0, '2027-12-31': -333.0, '2027-03-02': -111.0} -> app group closing delta 0.0, no page error; engine flags 4 legs. Existing data: [['eln-tut-payrun-ryan-2026-12-07-w51', 'typed week 2026-12-07', -223.45], ['tim-w51-htl-dno', 'timing leg 2026-12-07', -100.0]]",
+   "expected": "Every pay key is a horizon week; anything else is rejected or shown in a 'before / after horizon' bucket",
+   "actual": "Dropped by C() (indexOf<0 -> continue) with no message, including 31 Dec 2027 and a Tuesday inside the horizon",
+   "impact_usd_k": 323.4,
+   "fix": "Validate pay keys on load/save (Monday, inside horizon); add an 'outside horizon' total per item and a control row",
+   "related": "B-006, B-021"
+  },
+  {
+   "id": "C-002",
+   "severity": "MEDIUM",
+   "category": "programming / consolidation",
+   "title": "Items whose section is not a consolidated section are dropped from entity AND group cash",
+   "evidence": "S4c: adj SMO sec 'oth' (a valid entity category) -500 -> app delta 0.0, engine -500.0",
+   "expected": "Item counted, or rejected with a message",
+   "actual": "Silently ignored (C(): if(!s)continue)",
+   "impact_usd_k": 500.0,
+   "fix": "Reject unknown sec on save; load-time check",
+   "related": "A-003 (other fallbacks)"
+  },
+  {
+   "id": "C-003",
+   "severity": "MEDIUM",
+   "category": "consolidation",
+   "title": "Group no longer equals the sum of entities when an item names an entity outside the 7",
+   "evidence": "S4c: item e=NEWCO -500 -> group -500.0, entities 0.0; ic from XYZ +500 -> group 0.0, entities 500.0",
+   "expected": "Group = sum of entities always (protocol 7, '+ any other')",
+   "actual": "Breaks by the item amount, no warning; 0 such items today",
+   "impact_usd_k": 500.0,
+   "fix": "Validate e/from/to against the entity list; group computed as sum of entities",
+   "related": null
+  },
+  {
+   "id": "C-004",
+   "severity": "MEDIUM",
+   "category": "treasury methodology / financing",
+   "title": "HSBC ID facility repayment ignores collection changes entered as adjustments",
+   "evidence": "P1b: same +300 receipt on Argos w/c 4 Jan: typed on the line -> TUT [-0.0, 48.08, 300.0, 300.0]; as an adjustment -> [300.0, 300.0, 300.0, 300.0]. P6: split changes to financed customers ignored: {'Base_NexxusOff': -504.4, 'Upside_NexxusOff': -247.9, 'Base_NexxusOn': -504.4, 'Upside_NexxusOn': -247.9, 'Downside': -4070.3}; TUT cash difference max {'Base_NexxusOff': (194.1, '2027-01-11'), 'Upside_NexxusOff': (157.3, '2027-01-11'), 'Base_NexxusOn': (194.1, '2027-01-11'), 'Upside_NexxusOn': (157.3, '2027-01-11'), 'Downside': (157.3, '2027-01-11')}",
+   "expected": "Facility repaid from the financed collections actually forecast",
+   "actual": "Repaid from model line + typed-line changes only; with all TUT receipts removed TUT still repays 1614.1",
+   "impact_usd_k": 194.1,
+   "fix": "Compute financed collections from the final entity line values (model + every item on those lines)",
+   "related": null
+  },
+  {
+   "id": "C-005",
+   "severity": "LOW",
+   "category": "M&A / financing (assumption to confirm)",
+   "title": "KGP Flexport freight draws swept to HTL before the share sale and never repaid",
+   "evidence": "{'Base_NexxusOn': [{'item': 'adj-fxfrt-kgp-salebase-w51', 'entity': 'KGP', 'entity_cash_swept_to_HTL_week': '2027-01-25', 'drawn_not_repaid': 50.3}]}",
+   "expected": "Draws repaid (as ONC/BOB/SMO, 12 weeks, 3%) or deducted from the share price",
+   "actual": "50.3 drawn 11-25 Jan 2027, swept with KGP cash 25 Jan, no repayment in the horizon",
+   "impact_usd_k": 51.8,
+   "fix": "Confirm cash-free/debt-free terms; either repay before completion or reduce KGP proceeds",
+   "related": null
+  },
+  {
+   "id": "C-006",
+   "severity": "LOW",
+   "category": "consolidation / rounding",
+   "title": "App group closing differs from the sum of its entity closings by up to 0.52 in no-sale views",
+   "evidence": "comparison.app_group_minus_sum_entities {'Base_NexxusOff': {'max': 0.524, 'week': '2027-12-27'}, 'Upside_NexxusOff': {'max': 0.524, 'week': '2027-12-27'}, 'Base_NexxusOn': {'max': 0.001, 'week': '2027-02-01'}, 'Upside_NexxusOn': {'max': 0.001, 'week': '2027-03-01'}, 'Downside': {'max': 0.524, 'week': '2027-12-27'}}; model_doc scen net vs sum entity flows cumulative 0.525",
+   "expected": "Group = sum of entities",
+   "actual": "Group = model group eop + cumulative scen net; entities use scen entity flows",
+   "impact_usd_k": 0.5,
+   "fix": "Derive group as the sum of entities",
+   "related": "A-009 (section gap), A s7"
+  },
+  {
+   "id": "C-007",
+   "severity": "HIGH",
+   "category": "intercompany / consolidation",
+   "title": "Model sweeps and their reversal items (ic-ovr-*) do not cancel (independent reproduction of B-001)",
+   "evidence": "{'Base_NexxusOff': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]], 'Upside_NexxusOff': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]], 'Base_NexxusOn': [['ONC', '2027-02-15', 388.8], ['BOB', '2027-01-18', -121.6]], 'Upside_NexxusOn': [['ONC', '2027-02-15', 388.8], ['BOB', '2027-01-18', -121.6]], 'Downside': [['ONC', '2026-12-28', 413.6], ['BOB', '2027-06-28', -121.6]]}",
+   "expected": "Residual 0 per entity-week",
+   "actual": "ONC +413.6 / +388.8, BOB -121.6 per case",
+   "impact_usd_k": 413.6,
+   "fix": "Regenerate ic-ovr items from the current model ic category; residual test per entity-week",
+   "related": "B-001"
+  },
+  {
+   "id": "C-008",
+   "severity": "MEDIUM",
+   "category": "data integrity",
+   "title": "Group sections exceed the sum of entity categories by ~3.03/week from 31 May 2027 (reproduced)",
+   "evidence": "I2b/I2d per case: sum {'Base_NexxusOff': 93.633, 'Upside_NexxusOff': 93.633, 'Base_NexxusOn': 93.981, 'Upside_NexxusOn': 93.981, 'Downside': 93.631}",
+   "expected": "Sections = sum of entities; net = delta closing",
+   "actual": "Fails 31 weeks",
+   "impact_usd_k": 94.0,
+   "fix": "Re-add the WK50 cfix; load-time invariant",
+   "related": "A-009, B-008"
+  },
+  {
+   "id": "C-009",
+   "severity": "HIGH",
+   "category": "treasury / minimum cash",
+   "title": "Minimum cash breached with no funding or sweep response (reproduced)",
+   "evidence": "{'Base_NexxusOff': {'group_weeks_below_4000': 7, 'group_low': [3124.0, '2027-04-26'], 'entities': {'TUT': [9, -707.7], 'BOB': [4, 137.6], 'HTL': [2, -52.2]}}, 'Upside_NexxusOff': {'group_weeks_below_4000': 1, 'group_low': [3707.8, '2027-04-26'], 'entities': {'TUT': [7, -546.1], 'BOB': [4, 137.6], 'HTL': [2, 7.8]}}, 'Base_NexxusOn': {'group_weeks_below_4000': 0, 'group_low': [4443.4, '2027-01-25'], 'entities': {'TUT': [9, -707.7]}}, 'Upside_NexxusOn': {'group_weeks_below_4000': 0, 'group_low': [5983.7, '2026-12-28'], 'entities': {'TUT': [7, -546.1]}}, 'Downside': {'group_weeks_below_4000': 14, 'group_low': [2495.9, '2027-04-26'], 'entities': {'TUT': [8, -597.4], 'ILT': [3, -84.1], 'BOB': [4, 137.6], 'HTL': [5, -523.5]}}}",
+   "expected": "Group >= 4,000; entities >= 200 (SMO 250)",
+   "actual": "See evidence",
+   "impact_usd_k": 1504.1,
+   "fix": "Flag shortfalls; Joanna to decide funding (HSBC button, injection)",
+   "related": "A-007, B-005"
+  },
+  {
+   "id": "C-010",
+   "severity": "LOW",
+   "category": "dates / aggregation",
+   "title": "Week labels and year boundaries",
+   "evidence": "weekNums wrong 52/55; ISO week 53 = ['2026-12-28']; FY27 by week start includes the w/c 27 Dec 2027 week (28 Dec-2 Jan 2028) and excludes 1-3 Jan 2027 (in the w/c 28 Dec 2026 week)",
+   "expected": "ISO labels; calendar-year boundaries stated",
+   "actual": "Labels wrong; FY by week start",
+   "impact_usd_k": null,
+   "fix": "Use isoWeek(); state the FY convention",
+   "related": "A-020, A-021"
+  },
+  {
+   "id": "C-011",
+   "severity": "LOW",
+   "category": "financing / model limitation",
+   "title": "Closing cash includes facility money still owed at 27 Dec 2027 and the dashboard shows no debt balance",
+   "evidence": "Flexport freight facility outstanding at horizon end: Base/Up Nexxus off 805.5, Downside 678.4, Base on 50.3; HSBC +1M lever adds 1,293.5 (943.8 Downside). Draw/repay schedules tie exactly (10 wks; 12 wks +3%)",
+   "expected": "Closing cash shown with the facility balances owed",
+   "actual": "Gross cash only",
+   "impact_usd_k": 2099.0,
+   "fix": "Add a net-debt / facility balance row per case",
+   "related": "A-006"
+  }
+ ]
+}
