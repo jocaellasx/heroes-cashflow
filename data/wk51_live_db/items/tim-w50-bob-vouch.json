@@ -1,0 +1,15 @@
+{
+  "amt": -52.2,
+  "e": "BOB",
+  "fcw": "2026-12-28",
+  "id": "tim-w50-bob-vouch",
+  "kind": "tim",
+  "label": "Insurance · Vouch",
+  "note": "Forecast in WK49, not paid. WK50 has it on 28 Dec.",
+  "pay": {},
+  "sec": "opex",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "w": "",
+  "week": "2026-12-07"
+}

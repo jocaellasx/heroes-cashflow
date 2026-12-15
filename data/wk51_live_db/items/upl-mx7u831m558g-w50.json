@@ -1,0 +1,18 @@
+{
+  "cat": "Funding",
+  "e": "HTL",
+  "from": "upl-mx7u831m558g",
+  "id": "upl-mx7u831m558g-w50",
+  "inc": false,
+  "kind": "upl",
+  "label": "zz",
+  "lik": "Medium",
+  "note": "zz",
+  "paid": false,
+  "pay": {
+    "2027-01-18": -3000
+  },
+  "removed": true,
+  "updatedAt": 1796321303077,
+  "week": "2026-12-07"
+}

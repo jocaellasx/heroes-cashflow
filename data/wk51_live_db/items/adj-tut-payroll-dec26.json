@@ -1,0 +1,14 @@
+{
+  "e": "TUT",
+  "id": "adj-tut-payroll-dec26",
+  "kind": "adj",
+  "label": "Tutti Bambini · December payroll moved to the week of 21 Dec",
+  "line": "payroll",
+  "note": "Joanna, 2 Dec: payroll paid on 21 Dec, as in Ryan's new TUT cashflow. Moves the full payroll line (office, warehouse, NI, agency, contractors: GBP 187.4k at 1.31015 = USD 245.5k) from the week of 28 Dec. Ryan's file has GBP 166k.",
+  "pay": {
+    "2026-12-21": -245.522,
+    "2026-12-28": 245.522
+  },
+  "sec": "opex",
+  "week": "2026-11-30"
+}

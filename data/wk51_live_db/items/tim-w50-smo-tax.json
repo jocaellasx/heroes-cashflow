@@ -1,0 +1,15 @@
+{
+  "amt": -16,
+  "e": "SMO",
+  "fcw": "",
+  "id": "tim-w50-smo-tax",
+  "kind": "tim",
+  "label": "SMO tax",
+  "note": "16k forecast in WK49, not paid. The first SMO tax in WK50 is −26k on 4 Jan.",
+  "pay": {},
+  "sec": "tax",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "w": "",
+  "week": "2026-12-07"
+}

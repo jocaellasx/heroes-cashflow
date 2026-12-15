@@ -1,0 +1,29 @@
+{
+  "by": "Claude",
+  "e": "BOB",
+  "eline": {
+    "cat": "pos",
+    "idx": 1,
+    "label": "FXPC Drawdown"
+  },
+  "id": "eln-fxpc-bob-1-w50",
+  "kind": "adj",
+  "label": "FXPC Drawdown · BOB (assumption: no new Flexport draw-downs after the Nexxus sale)",
+  "line": "eadj",
+  "mode": "rule",
+  "note": "Joanna 7 Dec: with the Nexxus sale she will not draw Flexport Capital any more (sale view only). New draw-downs set to 0 from 4 Jan 2027 (Joanna chose January), so the Live PO balances are paid in cash.",
+  "pay": {},
+  "rule": {
+    "amt": 0,
+    "ccy": "USD",
+    "day": 1,
+    "end": "2027-12-27",
+    "freq": "W",
+    "fx": 1,
+    "sign": 1,
+    "start": "2027-01-04"
+  },
+  "scen": "sale",
+  "sec": "pos",
+  "week": "2026-12-07"
+}

@@ -1,0 +1,11 @@
+{
+  "cat": "Sanlucar fees",
+  "e": "HTL",
+  "id": "w49-exc-19",
+  "kind": "exc",
+  "label": "Sale success fees",
+  "pay": {
+    "2027-03-01": -148
+  },
+  "week": "2026-11-30"
+}

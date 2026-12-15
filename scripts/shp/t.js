@@ -1,0 +1,22 @@
+const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
+const [DB,PAGE]=process.argv.slice(2);const rd=f=>JSON.parse(fs.readFileSync(f));
+const col=c=>{const d=path.join(DB,c);if(!fs.existsSync(d))return [];return fs.readdirSync(d).filter(f=>f.endsWith('.json')).map(f=>{const x=rd(path.join(d,f));x.__id=f.slice(0,-5);return x})};
+(async()=>{const weeks=col('weeks').map(w=>{w.id=w.__id;delete w.__id;return w});const items=col('items').map(i=>{if(!i.id)i.id=i.__id;delete i.__id;return i});
+ const entdetail={};for(const e of col('entdetail')){const id=e.__id;delete e.__id;entdetail[id]=e}const st=col('settings').find(s=>s.__id==='main')||{};
+ const scen={};for(const n of col('scen')){const id=n.__id;delete n.__id;scen[id]=n}
+ const b=await chromium.launch();const p=await (await b.newContext()).newPage();await p.route('https://fonts.googleapis.com/**',r=>r.abort());
+ const errs=[];p.on("pageerror",e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ const H='<!doctype html><html><head><meta charset=utf8></head><body>'+fs.readFileSync(PAGE,'utf8')+'</body></html>';await p.route('http://cf.test/**',r=>r.fulfill({body:H,contentType:'text/html'}));await p.goto('http://cf.test/');await p.waitForTimeout(500);
+ const lev={shopify:true};
+ await p.evaluate(o=>window.__cfTest(o),{weeks,items,entdetail,recon:{},months:[],notes:{},settings:st,scen,scenario:'harvest',grow:'budget',lev,levBy:{base:lev,up:lev,down:lev}});await p.waitForTimeout(500);
+ const info=await p.evaluate(()=>{const s=document.getElementById('shpw');const it=(window.__cfSt||{}).items&&window.__cfSt.items.find(i=>i.id==='fund-shopify-ilt-w51');return {sel:!!s,hidden:s&&s.hidden,disabled:s&&s.disabled,val:s&&s.value,n:s&&s.options.length,rcv:it&&it.shp.rcv,canWrite:window.__cfSt&&window.__cfSt.canWrite,db:!!(window.__cfSt&&window.__cfSt.db)}});
+ console.log('before',info);await p.evaluate(()=>{const S=window.__cfSt;S.canWrite=true;S.db={collection:()=>({doc:()=>({set:async()=>{window.__saved=(window.__saved||0)+1},delete:async()=>{}})})};S.__dbg=1});await p.evaluate(()=>window.__cfSt&&document.getElementById('shpw')&&(document.getElementById('shpw').disabled=false));
+ const st0=await p.evaluate(()=>document.getElementById('status')&&document.getElementById('status').textContent);
+ await p.selectOption('#shpw','2027-05-03');await p.waitForTimeout(800);
+ const after=await p.evaluate(()=>{const s=document.getElementById('shpw');const it=window.__cfSt.items.find(i=>i.id==='fund-shopify-ilt-w51');return {val:s.value,rcv:it&&it.shp.rcv,pay0:it&&Object.entries(it.pay).slice(0,2),saved:window.__saved,grp:null}});
+ console.log('after',after);
+ const g=()=>p.evaluate(()=>{const S=window.__cfSt;const it=S.items.find(i=>i.id==='fund-shopify-ilt-w51');return {rcv:it&&it.shp.rcv,first:it&&Object.keys(it.pay)[0],sel:document.getElementById('shpw').value}});
+ console.log('after-render',await g());
+ await p.evaluate(o=>window.__cfTest(o),{weeks,items,entdetail,recon:{},months:[],notes:{},settings:st,scen,scenario:'harvest',grow:'budget',lev,levBy:{base:lev,up:lev,down:lev}});await p.waitForTimeout(500);
+ console.log('after-reload',await g());const X=await p.evaluate(()=>{try{const x=window.__cfX('2026-12-14');return x&&x.group_closing?x.group_closing.slice(13,22).map(Math.round):Object.keys(x||{})}catch(e){return String(e)}});console.log('grp',X);await p.evaluate(()=>localStorage.removeItem('cf-shprcv'));await p.evaluate(o=>window.__cfTest(o),{weeks,items,entdetail,recon:{},months:[],notes:{},settings:st,scen,scenario:'harvest',grow:'budget',lev,levBy:{base:lev,up:lev,down:lev}});await p.waitForTimeout(500);console.log('grp0',await p.evaluate(()=>window.__cfX('2026-12-14').group_closing.slice(13,22).map(Math.round)));
+ console.log('errs',errs.slice(0,5));await b.close()})();

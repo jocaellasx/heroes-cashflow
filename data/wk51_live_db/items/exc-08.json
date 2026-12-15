@@ -1,0 +1,12 @@
+{
+  "cat": "Sanlucar fees",
+  "e": "HTL",
+  "id": "exc-08",
+  "kind": "exc",
+  "label": "Severance Payments AMZ",
+  "pay": {
+    "2027-03-01": -350
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

@@ -1,0 +1,13 @@
+{
+  "cat": "Impuestos",
+  "e": "HTL",
+  "id": "tax-07",
+  "kind": "tax",
+  "label": "HTL TAX",
+  "paid": true,
+  "pay": {
+    "2026-11-30": -1743.765
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

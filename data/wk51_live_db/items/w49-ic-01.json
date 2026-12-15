@@ -1,0 +1,15 @@
+{
+  "ccy": "AUD",
+  "e": "ILT",
+  "from": "ILT",
+  "id": "w49-ic-01",
+  "kind": "ic",
+  "label": "Il Tutto (HAP) → HTL transfer, AUD 1.5M",
+  "lc": 1500,
+  "note": "Made by Joanna this week (told 1 Dec). AUD 1,500k at the model FX 0.6656.",
+  "pay": {
+    "2026-11-30": 998.4
+  },
+  "to": "HTL",
+  "week": "2026-11-30"
+}
