@@ -776,6 +776,25 @@ function itemsOf(doc,kind){const a=St.items.filter(i=>i.week===doc.id&&(!kind?i.
 const SEC_FOR={exc:"one",tax:"tax",fund:"fund",upl:"fund"};
 /* funding that enters the cashflow: Funding tab items plus potential uplift switched to "include" */
 const fundIts=doc=>itemsOf(doc).filter(i=>i.kind==="fund"||(i.kind==="upl"&&i.inc&&!i.removed));
+/* 15 Dec (Joanna OK, questionnaire 2.5, audit A-006): financing shown on its own, display only (items keep their kind, section and cash).
+   Financing = the facility lines of the POs block (FXPC/Flexport, HSBC, Shopify Capital, Amazon Lending), refinancing proceeds (kind exc, lever refi or category Refinancing) and the Shopify loan (kind fund, lever shopify) */
+const FIN_RE=/fxpc|hsbc|shopify|lending/i;
+const finLine=l=>FIN_RE.test(((l&&l.id)||"")+" "+((l&&l.label)||""));
+function finIt(it){return !!it&&((it.kind==="exc"&&(it.lever==="refi"||it.cat==="Refinancing"))||(it.kind==="fund"&&it.lever==="shopify"))}
+/* GoGlobal deal costs carry category "Sanlucar fees" in the data: shown under their own name, never as Nexxus deal fees (A-006) */
+function ggIt(it){return !!it&&it.kind==="exc"&&it.lever==="goglobal"}
+const GG_LAB="GoGlobal deal costs";
+function catLab(it){return ggIt(it)?GG_LAB:finIt(it)?"Financing":(it&&it.cat)||""}
+/* financing of the group view: pos facility lines + refinancing + Shopify loan (from C: fc.finIt), with what each takes out of POs, One-offs and Funding */
+function finView(fc){const N=fc.net.length,ps=fc.sections.find(s=>s.id==="pos");
+  const lines=[...(ps?ps.lines.filter(finLine):[]).map(l=>({id:"pos/"+l.id,lid:l.id,label:l.label,v:l.v,by:l.by||[],src:"pos"})),...(fc.finIt||[]).map(l=>({id:l.id,lid:l.id,label:l.label,v:l.v,by:l.by||[],src:l.src,its:l.its}))];
+  const vec=f=>Z(N).map((_,i)=>lines.filter(f).reduce((a,l)=>a+(+l.v[i]||0),0));
+  const byOf=src=>{const m={};for(const l of lines.filter(x=>x.src===src))for(const b of l.by){const t=m[b.e]=m[b.e]||Z(N);for(let i=0;i<N;i++)t[i]+=+b.v[i]||0}return m};
+  return {lines,total:vec(()=>true),pos:vec(l=>l.src==="pos"),one:vec(l=>l.src==="one"),fund:vec(l=>l.src==="fund"),fundBy:byOf("fund")}}
+const vSub=(a,b)=>a.map((x,i)=>(+x||0)-(+((b||[])[i])||0));
+/* split parts mapped to the section's "Other" line because neither their consolidated line nor their entity line could be mapped (A-003): listed on screen */
+function unmappedHTML(fc){const U=(fc&&fc.unmapped)||[];if(!U.length)return "";
+  return `<div class="card" style="border-color:var(--warn)"><b>${U.length} part${U.length>1?"s":""} of adjustments could not be mapped to a consolidated line</b> <span class="small">· shown under the block's "Other" line (its first line if it has none); cash is not affected</span><ul class="small" style="margin:6px 0 0">${U.slice(0,40).map(u=>`<li>${esc(u.label||u.id)} · ${esc(u.e||"")} · block ${esc(u.sec)} · line "${esc(u.cl||"")}" / entity line "${esc(u.el||"")}" → shown in "${esc(u.to||"")}"</li>`).join("")}${U.length>40?`<li>${U.length-40} more</li>`:""}</ul></div>`}
 const memo=new Map();
 function C(doc){ /* the loaded forecast plus the changes made on this page */
   const key=doc.id+"|"+St.scen+(St.harv?"H":"");const sig=JSON.stringify(itemsOf(doc))+"|"+(doc.updatedAt||"")+"|"+(St.entdetail[doc.id]?1:0);
@@ -783,7 +802,9 @@ function C(doc){ /* the loaded forecast plus the changes made on this page */
   const N=doc.weeks.length,fc=enLabels(JSON.parse(JSON.stringify(doc.forecast)));
   const ed=St.entdetail[doc.id]?JSON.parse(JSON.stringify(St.entdetail[doc.id].entities)):null;
   const dG=Z(N),dE={};ENT_ORDER.forEach(e=>dE[e]=Z(N));
-  const contrib=[];
+  const contrib=[],unm=[],finIts=[];
+  /* the k-th entity line with this label (split part el/oc), for clOfLabel */
+  const elAt=(e,cat,lab,oc)=>{const d=St.entdetail[doc.id],ls=d&&d.entities&&d.entities[e]&&d.entities[e].lines&&d.entities[e].lines[cat];if(!ls)return null;let k=0;for(let j=0;j<ls.length;j++)if(ls[j].label===lab){if(k===oc)return j;k++}return null};
   /* corrections to her consolidated sheet where it disagrees with her entity sheets (doc.cfix=[{sec,line,v:{week:delta},cashFrom,why}]): the line, totals and net move; closing cash only from cashFrom (before it her closing cash already came from the entities) */
   for(const F of doc.cfix||[]){const s=fc.sections.find(x=>x.id===F.sec);const l=s&&s.lines.find(x=>x.id===F.line);if(!l)continue;for(const [iso,d0] of Object.entries(F.v||{})){const i=doc.weeks.indexOf(iso);const d=+d0||0;if(i<0||!d)continue;l.v[i]+=d;s.total[i]+=d;fc.net[i]+=d;if(F.sec!=="one"&&F.sec!=="fund")fc.opfcf[i]+=d;if(!F.cashFrom||iso>=F.cashFrom)dG[i]+=d}}
   /* funding (capital injections) entered on the Funding tab: its own section below one-offs, outside OpFCF */
@@ -802,17 +823,23 @@ function C(doc){ /* the loaded forecast plus the changes made on this page */
     const sid=it.kind==="adj"||it.kind==="tim"?it.sec:SEC_FOR[it.kind];const s=fc.sections.find(x=>x.id===sid);if(!s)continue;
     const L0=(it.kind==="adj"&&s.lines.find(l=>l.id===it.line))||(it.kind==="upl"&&s.lines.find(l=>l.id==="upl"))||(it.kind==="tim"&&s.lines.find(l=>l.id==="tim"))||s.lines[0];
     /* Joanna 8 Dec: changes go INTO the original lines. it.split=[{cl,el,oc,sh}] spreads an adjustment over consolidated line cl and entity line el (occurrence oc) by share sh; typed weeks/assumptions on an entity line go to that line's consolidated line (clLine) */
-    let parts;if(it.kind==="adj"&&it.split&&it.split.length)parts=it.split.map(p=>({line:s.lines.find(l=>l.id===p.cl)||L0,sh:+p.sh||0,pv:p.v&&typeof p.v==="object"?p.v:null,el:p.el,oc:+p.oc||0,cl:true}));else{const cid=it.kind==="adj"&&it.eline?clLine(doc,fc,it):null;const ln=cid?s.lines.find(l=>l.id===cid):null;parts=[{line:ln||L0,sh:1,cl:!!ln}]}
+    /* 15 Dec (A-003, Joanna OK 2.4): a part whose cl is not a line of the section goes to the consolidated line of its entity line (clOfLabel), else to the section's "Other" line and is listed (fc.unmapped); before, it fell to the section's first line */
+    let parts;if(it.kind==="adj"&&it.split&&it.split.length)parts=it.split.map(p=>{let ln=s.lines.find(l=>l.id===p.cl);
+      if(!ln&&p.el){const id=clOfLabel(doc,it.e,sid,p.el,elAt(it.e,sid,p.el,+p.oc||0));ln=id?s.lines.find(l=>l.id===id):null}
+      if(!ln){ln=s.lines.find(l=>/(^|-)other(-|$)/.test(l.id))||L0;if(sg>0&&!unm.some(u=>u.id===it.id&&u.el===p.el&&u.cl===p.cl))unm.push({id:it.id,label:it.label,e:it.e,sec:sid,cl:p.cl,el:p.el,to:ln&&ln.id})}
+      return {line:ln,sh:+p.sh||0,pv:p.v&&typeof p.v==="object"?p.v:null,el:p.el,oc:+p.oc||0,cl:true}});else{const cid=it.kind==="adj"&&it.eline?clLine(doc,fc,it):null;const ln=cid?s.lines.find(l=>l.id===cid):null;parts=[{line:ln||L0,sh:1,cl:!!ln}]}
     /* a split part with v={week:USD'000} takes exactly that amount that week (per-customer budget, Joanna 8 Dec); pay = sum of the parts */
     const wks=new Set(Object.keys(it.pay||{}));for(const P of parts)if(P.pv)for(const k in P.pv)wks.add(k);
     for(const iso of wks){const i=doc.weeks.indexOf(iso);const a=sg*(+((it.pay||{})[iso])||0);if(i<0||(!a&&!parts.some(P=>P.pv&&+P.pv[iso])))continue;
       s.total[i]+=a;fc.net[i]+=a;if(sid!=="one"&&sid!=="fund")fc.opfcf[i]+=a;dG[i]+=a;if(dE[it.e])dE[it.e][i]+=a;
+      if(sg>0&&finIt(it)){const fid=it.kind==="fund"?"shopify-loan":"refinancing";let F=finIts.find(x=>x.id===fid);if(!F){F={id:fid,label:it.kind==="fund"?"Shopify loan (drawdown and repayments)":"Refinancing proceeds",src:sid,v:Z(N),by:[],its:[]};finIts.push(F)}
+        F.v[i]+=a;let b=F.by.find(x=>x.e===it.e);if(!b){b={e:it.e,v:Z(N)};F.by.push(b)}b.v[i]+=a;if(!F.its.includes(it.id))F.its.push(it.id)}
       for(const P of parts){const pa=P.pv?sg*(+P.pv[iso]||0):a*P.sh;if(!pa)continue;const line=P.line;if(line){line.v[i]+=pa;if(line.by){let b=line.by.find(x=>x.e===it.e);if(!b&&(P.cl||sid==="fund"||line.id==="eadj"||line.id==="tim"||it.nline)){b={e:it.e,v:Z(N)};line.by.push(b)}if(b)b.v[i]+=pa}}
       if(ed&&ed[it.e]){const cat=sid;if(!ed[it.e].cats[cat]){const L1=Object.values(ed[it.e].cats)[0];ed[it.e].cats[cat]=Z(L1?L1.length:N)}if(ed[it.e].cats[cat]){ed[it.e].cats[cat][i]+=pa;const L=ed[it.e].lines=ed[it.e].lines||{};const ls=L[cat]=L[cat]||[];const AL=P.el||(it.kind==="tim"?"Timing moves (Timing tab)":it.kind==="upl"?"Potential uplift (included)":it.kind==="adj"&&it.nline?it.nline:sid==="fund"?"Capital injections":sid==="tax"&&ls.length?ls[0].label:sid==="one"?"Exceptionals":"Adjustments made here");let al=null;if(P.el){let k=0;for(const x of ls)if(x.label===P.el){if(k===P.oc){al=x;break}k++}}else{const ix=it.eline?elIdx(doc,it.e,cat,it.eline):-1;al=ix>=0&&ls[ix]?ls[ix]:ls.find(x=>x.label===AL)}if(!al){al={label:AL,v:Z(ed[it.e].cats[cat].length)};ls.push(al)}al.v[i]+=pa}}}}}
   const cum=a=>{let c=0;return a.map(x=>c+=x)};
   const cG=cum(dG);fc.eop=fc.eop.map((v,i)=>v+cG[i]);fc.bop=fc.bop.map((v,i)=>v+(i?cG[i-1]:0));
   if(fc.entities)for(const e of ENT_ORDER){const en=fc.entities[e];if(!en)continue;const c=cum(dE[e]);en.eop=en.eop.map((v,i)=>v+c[i]);en.bop=en.bop.map((v,i)=>v+(i?c[i-1]:0));if(en.flow)en.flow=en.flow.map((v,i)=>v+(dE[e][i]||0))}
-  const changed=dG.some(x=>Math.abs(x)>0.05);
+  const changed=dG.some(x=>Math.abs(x)>0.05);fc.unmapped=unm;fc.finIt=finIts;
   const v={fc,ed,dG,changed};memo.set(key,{sig,doc,v,ed:St.entdetail[doc.id]});return v;
 }
 function prevForecast(doc){
@@ -883,7 +910,7 @@ function hbars(rows,opt){opt=opt||{};const mx=Math.max(...rows.map(r=>Math.abs(r
 
 /* ---------- where the cash goes (Joanna 8 Dec: "dime donde se van los 5M y los 9M de Nexxus, hazme un bridge en otra tab"): cash today to the end of 2027, by source and use, live with every switch and edit ---------- */
 const WC_P=[["Dec 2026","2026-01-01","2027-01-03"],["Q1 2027","2027-01-04","2027-04-04"],["Q2 2027","2027-04-05","2027-07-04"],["Q3 2027","2027-07-05","2027-10-03"],["Q4 2027","2027-10-04","2027-12-31"]];
-function wcFam(it){const l=(it.label||"")+" "+(it.cat||"");if(/hedge/i.test(l))return "Hedge unwind";if(/bonus/i.test(l))return "Bonuses";if(/severance/i.test(l))return "Severances";if(it.cat==="CH Fees"||/crayhill/i.test(l))return "Crayhill / CH charges";if(/alix/i.test(l))return "AlixPartners";if(it.cat==="Sanlucar fees")return "Deal costs (legal, fees, insurance, closure)";if(it.kind==="tim")return "Timing (moved one-offs)";return "Other one-offs"}
+function wcFam(it){const l=(it.label||"")+" "+(it.cat||"");if(/hedge/i.test(l))return "Hedge unwind";if(/bonus/i.test(l))return "Bonuses";if(/severance/i.test(l))return "Severances";if(it.cat==="CH Fees"||/crayhill/i.test(l))return "Crayhill / CH charges";if(/alix/i.test(l))return "AlixPartners";if(ggIt(it))return GG_LAB;if(it.cat==="Sanlucar fees")return "Deal costs (legal, fees, insurance, closure)";if(it.kind==="tim")return "Timing (moved one-offs)";return "Other one-offs"}
 /* Joanna 8 Dec: Where the cash goes follows the horizon shown (13 weeks unless the horizon is 2027) */
 function wcOpt(){return {g:St.wcG||"q",f:St.wcF||"",t:St.wcT||"",n:St.horizon==="Y27"?1e9:13}}
 function wcPeriods(W,o){const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];const ok=(w,i)=>(!o.f||w>=o.f)&&(!o.t||w<=o.t)&&(o.n===undefined||i<o.n);
@@ -901,11 +928,13 @@ function wcData(doc,X,o){
   const nxIts=itemsOf(doc,"exc").filter(i=>i.cat==="Nexxus proceeds");const nxv=nxIts.reduce((a,it)=>add(a,pa(it)),Zp());
   const nxk={};for(const it of nxIts){const k=ENT[it.e]||it.e;nxk[k]=(nxk[k]||0)+tot(pa(it))}
   rows.push({k:"nx",g:"in",t:"Nexxus sale proceeds",v:nxv,kids:Object.entries(nxk).map(([t,v])=>({t,v}))});
-  const fI=fundIts(doc);const fv=fI.reduce((a,it)=>add(a,pa(it)),Zp());
-  rows.push({k:"fund",g:"in",t:"Funding (Funding tab: capital injections, loans)",v:fv,kids:fI.map(it=>({t:(it.label||it.cat||"Funding")+" · "+(ENT[it.e]||it.e||""),v:tot(pa(it)),id:it.id}))});
-  /* exceptionals: every entity's one-offs block less the Nexxus proceeds, item by item by family */
-  let onev=Zp();for(const e of ENT_ORDER)if(has(e))onev=add(onev,per(ed[e].cats.one));const excv=onev.map((v,i)=>v-nxv[i]);
-  const fam={};const fp={};for(const it of itemsOf(doc,"exc").filter(i=>i.cat!=="Nexxus proceeds").concat(itemsOf(doc,"tim").filter(t=>t.sec==="one"))){const f=wcFam(it);const x=pa(it);fam[f]=(fam[f]||0)+tot(x);fp[f]=add(fp[f]||Zp(),x)}
+  /* 15 Dec (A-006): refinancing proceeds are financing: in this row with the Funding tab items, not in Exceptionals (display only) */
+  const rI=itemsOf(doc,"exc").filter(finIt),rv=rI.reduce((a,it)=>add(a,pa(it)),Zp());
+  const fI=fundIts(doc).concat(rI);const fv=fI.reduce((a,it)=>add(a,pa(it)),Zp());
+  rows.push({k:"fund",g:"in",t:"Funding and financing (capital injections, loans, refinancing)",v:fv,kids:fI.map(it=>({t:(it.label||it.cat||"Funding")+" · "+(ENT[it.e]||it.e||""),v:tot(pa(it)),id:it.id}))});
+  /* exceptionals: every entity's one-offs block less the Nexxus proceeds and the refinancing, item by item by family */
+  let onev=Zp();for(const e of ENT_ORDER)if(has(e))onev=add(onev,per(ed[e].cats.one));const excv=onev.map((v,i)=>v-nxv[i]-rv[i]);
+  const fam={};const fp={};for(const it of itemsOf(doc,"exc").filter(i=>i.cat!=="Nexxus proceeds"&&!finIt(i)).concat(itemsOf(doc,"tim").filter(t=>t.sec==="one"))){const f=wcFam(it);const x=pa(it);fam[f]=(fam[f]||0)+tot(x);fp[f]=add(fp[f]||Zp(),x)}
   const famK=Object.entries(fam).filter(([t,v])=>Math.abs(v)>=0.5).map(([t,v])=>({t,v,p:fp[t]}));const famT=famK.reduce((a,x)=>a+x.v,0);if(Math.abs(tot(excv)-famT)>=0.5)famK.push({t:"Other one-offs in the model (not items)",v:tot(excv)-famT});
   rows.push({k:"exc",g:"out",t:"Exceptionals (one-offs, all entities)",v:excv,kids:famK});
   /* the brands that stay */
@@ -949,55 +978,77 @@ const fsel=`<select id="wc-f" aria-label="From week">${HW.map(w=>`<option value=
   <div class="card"><div class="shead"><h3>When it happens</h3><span class="small">Same bridge by ${O.g==="m"?"month":O.g==="w"?"week":O.g==="a"?"period":"quarter"}; exceptionals by family</span></div><div class="tw"><table class="sx"><thead>${th}</thead><tbody>${body}</tbody></table></div></div>
   ${how(null,`<p>Sources and uses of cash for the whole group, from this week to the end of 2027. Nexxus proceeds are the One-off items of category "Nexxus proceeds"; funding is the Funding tab; exceptionals are every entity's One-offs block less the Nexxus proceeds. Operating cash of each brand is all its blocks except one-offs, funding and intercompany (its tax included). HTL central is shown as opex and taxes. Intercompany transfers cancel out in the group; what is left after rounding shows as Other.</p>`)}</section>`}
 
-/* ---------- EBITDA to cash 2027, month-end close bridge format, 2026 alongside (Joanna 9 Dec) ----------
-   EBITDA 2027 = FY27 budget (TTBG + HTL Lite pack, by brand, USD'000/month). Everything else = this view of the dashboard, weeks in the month they start.
-   2026 = the Cash bridge (month-end close, Nov–Dec live from the dashboard). */
+/* ---------- EBITDA to cash 2027, month-end close bridge format, 2026 alongside (Joanna 9 Dec; rebuilt 15 Dec, questionnaire 1.1–1.4 and 3.10) ----------
+   EBITDA Generation 2027 = THIS CASE's EBITDA from the cash lines (ebParts), weeks in the month they start; Change in NWC = stock (cost of sales − supplier payments) + VAT/GST timing
+   + 2026 receivables collected, nothing else; corporate tax, exceptionals, financing, Nexxus, interest, funding and intercompany on their own rows. The budget is compared in the entity table (ebEnt).
+   2026 = the Cash bridge (month-end close, Nov–Dec live from the dashboard). EB27 below is the budget by BRAND (not used). */
 const EB27={"TUT":{"rev":[4426.3,2858.6,3485.4,3420.9,3646.7,3307.2,4033.2,3146.1,3688.1,3298.5,5082.8,4040.5],"cogs":[-2259.3,-1453.5,-1764.5,-1732.8,-1819.7,-1676.6,-2021.3,-1579.8,-1891.8,-1643.6,-2551.6,-2040.1],"log":[-665.5,-509.7,-583,-617.8,-643.2,-608.6,-677.5,-580.8,-602.1,-609.2,-778.1,-663.6],"mkt":[-232,-227,-209.4,-239.3,-197.7,-176.8,-242.3,-190.3,-155.9,-232.5,-304.3,-191],"ovh":[-298.2,-278.3,-280,-276.6,-275.4,-275.4,-275.2,-275.2,-275.2,-275.2,-275.2,-275.2]},"ILT":{"rev":[1266.9,1566.8,1657.3,1709.4,1479.3,2341.7,2096.9,1724.9,1473.1,1563.8,2064.6,2363.6],"cogs":[-650.8,-867.2,-881.9,-890.3,-821.3,-1188.5,-1111.5,-925.2,-813.6,-857.2,-1076.5,-1221.2],"log":[-214.9,-226.1,-251.5,-270.2,-211.5,-369.1,-292.6,-244.3,-202.5,-214,-292.8,-337.8],"mkt":[-131.1,-100.1,-145.5,-161.2,-118.2,-215.5,-186.8,-128.5,-124.9,-123.4,-209,-243.6],"ovh":[-158.9,-156.6,-156.2,-158.6,-156.7,-157.2,-158,-157.2,-156.5,-158.6,-156.5,-156.5]},"SMO":{"rev":[1583.2,1439.5,1442,1222.5,1587.6,1609.7,1333.4,1330.5,1565.1,1428.3,1884.9,1266.5],"cogs":[-581.5,-488.5,-501.1,-415.8,-522.9,-561.8,-460.9,-451.9,-565.7,-481.4,-665.7,-429],"log":[-262.7,-307.7,-270.3,-252.2,-311.9,-374.9,-254.5,-267.5,-310.2,-296,-419.5,-250.3],"mkt":[-165,-216.7,-168,-154.6,-260,-179.3,-145.1,-154.1,-216,-164.6,-262.6,-157.8],"ovh":[-201.5,-200.5,-200.5,-199,-198.5,-198.5,-199,-198.5,-198.5,-202,-198.5,-198.5]},"HTL":{"rev":[0,0,0,0,0,0,0,0,0,0,0,0],"cogs":[0,0,0,0,0,0,0,0,0,0,0,0],"log":[0,0,0,0,0,0,0,0,0,0,0,0],"mkt":[0,0,0,0,0,0,0,0,0,0,0,0],"ovh":[-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2]}};
-/* FY27 budget by ENTITY (Joanna 10 Dec): Tutti AU sits in Il Tutto (HAP), Il Tutto UK in Tutti (TFD), Tutti Amazon US/EU in Boba/Onco (their cash) */
-const EBE27={"TUT":{"rev":[3950.3,2616.5,3168.2,3116.8,3292.6,3073.3,3681.8,2879.7,3328,2997.9,4589.5,3711.4],"cogs":[-2067.9,-1371.3,-1649.1,-1621.7,-1692.7,-1598.9,-1898.3,-1488.8,-1756.1,-1539.4,-2366.6,-1925.1],"log":[-594.9,-458.1,-523.7,-555.1,-575.2,-551,-608.6,-521.5,-538.6,-545.3,-697.3,-598.2],"mkt":[-208.6,-198.4,-193.7,-220.3,-179,-182.1,-227.8,-175.3,-147.5,-207.4,-281,-198.9],"ovh":[-298.2,-278.3,-280,-276.6,-275.4,-275.4,-275.2,-275.2,-275.2,-275.2,-275.2,-275.2]},"ILT":{"rev":[1528.3,1670.3,1805.6,1847.7,1656.7,2415.3,2252.9,1838.8,1654.5,1704.5,2311.6,2496.9],"cogs":[-741,-884.3,-918.3,-923.8,-866.8,-1191.1,-1143.9,-945.4,-864.6,-887.8,-1147.2,-1244.9],"log":[-246.3,-247.7,-276.5,-296.5,-241.7,-390.9,-321.6,-269.4,-230.6,-242,-327.8,-364.1],"mkt":[-133.2,-107.8,-142,-158.2,-118.7,-193.9,-179,-126,-118.9,-127.1,-204.4,-218.2],"ovh":[-158.9,-156.6,-156.2,-158.6,-156.7,-157.2,-158,-157.2,-156.5,-158.6,-156.5,-156.5]},"SMO":{"rev":[1583.2,1439.5,1442,1222.5,1587.6,1609.7,1333.4,1330.5,1565.1,1428.3,1884.9,1266.5],"cogs":[-581.5,-488.5,-501.1,-415.8,-522.9,-561.8,-460.9,-451.9,-565.7,-481.4,-665.7,-429],"log":[-262.7,-307.7,-270.3,-252.2,-311.9,-374.9,-254.5,-267.5,-310.2,-296,-419.5,-250.3],"mkt":[-165,-216.7,-168,-154.6,-260,-179.3,-145.1,-154.1,-216,-164.6,-262.6,-157.8],"ovh":[-201.5,-200.5,-200.5,-199,-198.5,-198.5,-199,-198.5,-198.5,-202,-198.5,-198.5]},"HTL":{"rev":[0,0,0,0,0,0,0,0,0,0,0,0],"cogs":[0,0,0,0,0,0,0,0,0,0,0,0],"log":[0,0,0,0,0,0,0,0,0,0,0,0],"mkt":[0,0,0,0,0,0,0,0,0,0,0,0],"ovh":[-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2]}};
+/* FY27 budget by LEGAL ENTITY, USD'000 per month at the budget FX (1.342630597 USD/GBP; 0.7024348669 USD/AUD). Rebuilt 15 Dec 2026 (questionnaire 3.10, D-009) from inputs/ebe/bud_gbp.xlsx
+   (2027 Consolidated Budget, HTL Lite pack 62): brand P&L in k GBP from sheets "TUT monthly", "ILT monthly", "SMO monthly", "HTL Lite monthly", with rev = net revenue + commission,
+   cogs = inventory cost + other non-allocated COGS, log = fulfilment + FBA storage/other + 3PL & warehouse, mkt = marketing + other marketing, ovh = the rest of opex.
+   Legal-entity slices move with THEIR OWN margin to PC3 (overheads stay with the brand's entity): DB_Tutti_Budget_2027 rows by "Legal Entity" (Tutti AU = HEROES AUSTRALIA PTY LTD → ILT,
+   Tutti Amazon EU = ONCO GROUP LIMITED → ONC, Tutti Amazon US = BOBA INC → BOB) and DB_IlTutto_Budget_2027 region GB (Il Tutto UK) → TUT.
+   TUT = Tutti − Tutti AU (rev 3,734, PC3 1,478) − Tutti Amazon EU/US (rev 2,153, PC3 466) + Il Tutto UK (rev 1,859, PC3 324); ILT = Il Tutto − Il Tutto UK + Tutti AU; SMO and HTL Lite = brand.
+   FY EBITDA: TUT 6,908, ILT 4,255, SMO 3,352, HTL −3,818, ONC 161, BOB 305 (the 10 Dec split had the same FY lines; the monthly phasing and the ONC/BOB rows are new). */
+const EBE27={"TUT":{"rev":[3917.5,2413.3,3155.4,3187.2,3324.6,3123.4,3778,2758.6,3511.1,2946.1,4563.8,3727.3],"cogs":[-2035.7,-1265.1,-1639.8,-1666.3,-1692,-1626.1,-1939.6,-1419.7,-1841.2,-1527.4,-2378.7,-1944.2],"log":[-597,-447.7,-523.7,-563.4,-588.2,-560.9,-618.5,-515.6,-551.8,-533.9,-672,-594.7],"mkt":[-203.5,-198.9,-194,-221.3,-185.9,-174,-229.3,-173.1,-154.8,-214.9,-272.1,-198.4],"ovh":[-298.2,-278.3,-280,-276.6,-275.4,-275.4,-275.2,-275.2,-275.2,-275.2,-275.2,-275.2]},"ILT":{"rev":[1619.3,1892.9,1826.1,1812.2,1645.2,2370.9,2161,1918,1459.7,1704.4,2294.8,2478.8],"cogs":[-801.3,-999.5,-931.3,-895.1,-876,-1167.1,-1104.7,-994.1,-775.2,-874.9,-1115.1,-1224.9],"log":[-251.1,-263.1,-277.6,-297.1,-234.2,-384.9,-312.6,-269.1,-213.4,-245.8,-339.8,-366],"mkt":[-141.9,-115.4,-141.4,-161.8,-111.8,-202,-178.8,-127.2,-109.6,-122.8,-195.7,-218.9],"ovh":[-158.9,-156.6,-156.2,-158.6,-156.7,-157.2,-158,-157.2,-156.5,-158.6,-156.5,-156.5]},"SMO":{"rev":[1583.2,1439.5,1442,1222.5,1587.6,1609.7,1333.4,1330.5,1565.1,1428.3,1884.9,1266.5],"cogs":[-581.5,-488.5,-501.1,-415.8,-522.9,-561.8,-460.9,-451.9,-565.7,-481.4,-665.7,-429],"log":[-262.7,-307.7,-270.3,-252.2,-311.9,-374.9,-254.5,-267.5,-310.2,-296,-419.5,-250.3],"mkt":[-165,-216.7,-168,-154.6,-260,-179.3,-145.1,-154.1,-216,-164.6,-262.6,-157.8],"ovh":[-201.5,-200.5,-200.5,-199,-198.5,-198.5,-199,-198.5,-198.5,-202,-198.5,-198.5]},"HTL":{"rev":[0,0,0,0,0,0,0,0,0,0,0,0],"cogs":[0,0,0,0,0,0,0,0,0,0,0,0],"log":[0,0,0,0,0,0,0,0,0,0,0,0],"mkt":[0,0,0,0,0,0,0,0,0,0,0,0],"ovh":[-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2,-318.2]},"ONC":{"rev":[64.5,66.7,66.7,75.1,66.7,53.2,44.1,89.4,85.3,66.7,91.8,66.7],"cogs":[-31,-32.1,-32.1,-36.1,-32.1,-25.5,-21.2,-42.9,-41,-32.1,-44.1,-32.1],"log":[-13.9,-14.4,-14.4,-16.2,-14.4,-11.5,-9.5,-19.3,-18.4,-14.4,-19.8,-14.4],"mkt":[-7.4,-7.2,-8.1,-10,-7.8,-5.6,-4.9,-8.5,-7.5,-5.8,-14.6,-5.9],"ovh":[0,0,0,0,0,0,0,0,0,0,0,0]},"BOB":{"rev":[91.9,52.5,94.4,55.9,89.5,101.5,147.1,105.1,105.1,145.1,197,131.4],"cogs":[-42.1,-24.1,-43.2,-25.6,-41,-46.5,-67.3,-48.1,-48.1,-66.4,-90.2,-60.1],"log":[-18.4,-10.5,-18.9,-11.2,-17.9,-20.3,-29.4,-21,-21,-29,-39.4,-26.3],"mkt":[-10.4,-5.6,-11.3,-7.3,-10.3,-10.6,-16.1,-9.9,-9,-12.4,-30.9,-11.4],"ovh":[0,0,0,0,0,0,0,0,0,0,0,0]}};
 const EB_BR={TUT:"Tutti Bambini",ILT:"Il Tutto",SMO:"Snuggle Me",HTL:"HTL central (HTL Lite)"};
-const EB_CT=/corporat|income tax|^SMO extra/i;
+const EB_CT=/corporat|income tax|corp\.? ?tax|^HTL TAX|^SMO extra/i;/* corporate tax by label (A-012: "HTL TAX" is HTL corporation tax); taxes and timing items of the Taxes block */
+/* budget FX of bud_gbp.xlsx (USD per GBP; USD per AUD as in DB_IlTutto_Budget_2027). The bridge translates the budget, and the stock-only ratios calibrated on it, at the cash model's rates (doc.fx; WK51 GBP 1.2935, AUD 0.65352), so FX never shows as a sales or cost variance (D-002) */
+const EB_BFX={GBP:1.342630597,AUD:0.7024348669};
+/* documented case cuts (caseNote) as [entity, budget months 0–11, share of the legal-entity budget net revenue, margin]. "gm" = budget gross margin (the model cuts collections only: Base, Upside);
+   "var" = budget margin after fulfilment and marketing (Downside: the model also scales fulfilment and marketing). Downside "2026 level from April": share = FY2026 reforecast / FY27 budget
+   legal-entity net revenue − 1 (bud_gbp.xlsx "Margin profile" and "Revenue by region", same slices as EBE27): TUT 25,880 / 30,095 k GBP, ILT 15,485 / 17,267, SMO 10,166 / 13,178. */
+const EB_CUTS={base:[["TUT",[0,1,2],-0.05,"gm"],["SMO",[0,1,2,3,4,5],-0.05,"gm"]],up:[["SMO",[0,1,2],-0.05,"gm"]],down:[["TUT",[3,4,5,6,7,8,9,10,11],-0.1401,"var"],["ILT",[3,4,5,6,7,8,9,10,11],-0.1032,"var"],["SMO",[3,4,5,6,7,8,9,10,11],-0.2286,"var"]]};
+const EB_FIN=/hsbc|fxpc|shopify capital|loan bond|draw-?down|id facility/i,EB_IVAT=/import vat|import gst/i,EB_VATL=/(^|\W)(vat|gst)(\W|$)/i,EB_UKX=/export|smyth|ireland|exhibitions|vat|returns|commission|comission|tutti\.com/i;
+const ebHerOn=()=>St.scen==="nosale"||(typeof nxOffNow==="function"&&nxOffNow());/* her Amazon-brands file drives Onco/KG Physio/Boba */
+function ebFxf(doc,X,e){const d=((X&&X.ed)||{})[e]||{},c=d.ccy||"USD",r=+((doc.fx||{})[c])||+d.fx||0;return EB_BFX[c]&&r?r/EB_BFX[c]:1}/* budget FX → cash model FX, by the entity's model currency (USD entities: 1) */
+function ebK(doc,X,e){return (STK_K[e]||0)*ebFxf(doc,X,e)}/* the owner's stock-only cost ratio at the cash model's FX: TUT .487 → .469, ILT .465 → .433 at WK51 rates */
+/* ONE cost-of-sales basis for the EBITDA tab and the stock tab (questionnaire 1.2). Per entity and period (P = [{idx:[week indexes]}]), from the entity lines after every item:
+   net revenue = collections − VAT/GST lines − Tutti UK VAT inside receipts (1/6 estimate) − 2026 receivables collected in 2027 (her Amazon-brands file);
+   cost of sales = stock-only ratio (ebK) × collections incl. VAT, EXCLUDING the 2026 receivables (K was calibrated on gross collections: TUT .487 × 43,061 = budget COGS 20,976);
+   costs = logistics + marketing + overheads + other (VAT lines out); EBITDA = net revenue − cost of sales + costs (no exceptionals, tax, financing, Nexxus, intercompany).
+   Working capital: stock = cost of sales − supplier payments (POs excl. HSBC/Flexport/Shopify financing and import VAT); VAT/GST timing; 2026 receivables. The rows add up to the change in cash. */
+function ebParts(doc,X,P){
+  const W=doc.weeks,ed=X.ed||{},herOn=ebHerOn();
+  const ctIts=[...itemsOf(doc,"tax"),...itemsOf(doc,"tim").filter(t=>t.sec==="tax")].filter(it=>EB_CT.test(it.label||""));const nxIts=itemsOf(doc,"exc").filter(i=>i.cat==="Nexxus proceeds");
+  const ipay=(its,e,ws)=>its.filter(it=>it.e===e).reduce((a,it)=>a+Object.entries(it.pay||{}).reduce((s,[w,v])=>s+(ws.has(w)?(+v||0):0),0),0);
+  const out={};
+  for(const e of Object.keys(ed)){const d=ed[e],cc=d.cats||{},L=d.lines||{},K=ebK(doc,X,e),H=herOn&&HERB[e]?HERB[e]:null;
+    out[e]=P.map(p=>{const T=a=>p.idx.reduce((s,i)=>s+(+((a||[])[i])||0),0),g=k=>T(cc[k]),Ls=k=>L[k]||[],ws=new Set(p.idx.map(i=>W[i]));
+      let fin=0,iv=0;for(const l of Ls("pos")){if(EB_FIN.test(l.label))fin+=T(l.v);else if(EB_IVAT.test(l.label))iv+=T(l.v)}
+      let vatc=0,ukv=0;for(const l of Ls("cobros")){if(EB_VATL.test(l.label))vatc+=T(l.v);else if(e==="TUT"&&!EB_UKX.test(l.label))ukv+=T(l.v)/6}
+      let vatk=0,vatm=0;for(const k of ["log","mkt","opex"])for(const l of Ls(k))if(EB_VATL.test(l.label)){const t=T(l.v);vatk+=t;if(k==="mkt")vatm+=t}
+      const other=Object.keys(cc).filter(k=>!["cobros","pos","log","mkt","opex","tax","one","ic","fund","int"].includes(k)).reduce((a,k)=>a+g(k),0);
+      const ar=H?p.idx.reduce((s,i)=>s+(+H.oarW[W[i]]||0),0):0,col=g("cobros");
+      const net=col-vatc-ukv-ar,cogs=-K*(col-ar),costs=g("log")+g("mkt")+g("opex")+other-vatk,mk=g("mkt")-vatm,pur=g("pos")-fin-iv;
+      const ct=ipay(ctIts,e,ws),nx=ipay(nxIts,e,ws);
+      return {col,ar,net,cogs,costs,mk,mc:costs-mk,ebitda:net+cogs+costs,pur,stk:pur-cogs,vat:vatc+ukv+vatk+iv+(g("tax")-ct),ct,exc:g("one")-nx,nx,fin,int:g("int"),fund:g("fund"),ic:g("ic")}})}
+  return out}
 function ebData(doc,X){
-  const W=doc.weeks,P=wcPeriods(W,{g:"m",f:"2027-01-01",t:"2027-12-31"});
-  const mi=P.map(p=>+p.k.slice(5,7)-1);
-  const per=a=>P.map(p=>p.idx.reduce((s,i)=>s+(+((a||[])[i])||0),0));const Zp=()=>P.map(()=>0);const add=(x,y)=>x.map((v,i)=>v+y[i]);const sub=(x,y)=>x.map((v,i)=>v-y[i]);
-  const ed=X.ed||{};const pa=it=>per(W.map(w=>+((it.pay||{})[w])||0));
-  const ebE=e=>mi.map(m=>["rev","cogs","log","mkt","ovh"].reduce((a,g)=>a+(EBE27[e][g][m]||0),0));
-  const plG=g=>["TUT","ILT","SMO","HTL"].reduce((a,e)=>add(a,mi.map(m=>EBE27[e][g][m]||0)),Zp());
-  const FIN=/hsbc|fxpc|shopify capital|loan bond|draw-?down|id facility/i,IVAT=/import vat|import gst/i;
-  const c={rev:Zp(),cogs:Zp(),opx:Zp(),tax:Zp(),amz:Zp(),fin:Zp(),int:Zp(),one:Zp(),ic:Zp(),fund:Zp()};const amzK={};
-  for(const e of Object.keys(ed)){const d=ed[e],cc=d.cats||{},L=d.lines||{};const sold=["ONC","KGP","BOB"].includes(e);
-    for(const k of Object.keys(cc)){const x=per(cc[k]);
-      if(k==="one"||k==="ic"||k==="fund"||k==="int"){c[k]=add(c[k],x);continue}
-      let rest=x;
-      if(k==="pos")for(const l of (L.pos||[])){const lx=per(l.v);if(FIN.test(l.label)){c.fin=add(c.fin,lx);rest=sub(rest,lx)}else if(IVAT.test(l.label)&&!sold){c.tax=add(c.tax,lx);rest=sub(rest,lx)}}
-      if(sold){c.amz=add(c.amz,rest);amzK[ENT[e]||e]=add(amzK[ENT[e]||e]||Zp(),rest);continue}
-      const g={cobros:"rev",pos:"cogs",tax:"tax"}[k]||"opx";c[g]=add(c[g],rest)}}
-  /* corporation tax = tax items named as such (entities that stay); the rest of the tax block is VAT / sales tax = working capital */
-  const ctIts=itemsOf(doc,"tax").filter(it=>EB_CT.test(it.label||"")&&!["ONC","KGP","BOB"].includes(it.e));const ct=ctIts.reduce((a,it)=>add(a,pa(it)),Zp());
-  const nx=itemsOf(doc,"exc").filter(i=>i.cat==="Nexxus proceeds").reduce((a,it)=>add(a,pa(it)),Zp());
-  const fc=X.fc,first=P.map(p=>p.idx[0]),last=P.map(p=>p.idx[p.idx.length-1]);
-  const start=first.map(i=>fc.bop[i]),end=last.map(i=>fc.eop[i]);
-  const ebitda=["TUT","ILT","SMO","HTL"].reduce((a,e)=>add(a,ebE(e)),Zp());
-  const kCust=sub(c.rev,add(plG("rev"),Zp())),kStock=sub(c.cogs,plG("cogs")),kVat=sub(c.tax,ct),kOpx=sub(c.opx,add(add(plG("log"),plG("mkt")),plG("ovh")));
-  const nwc=add(add(kCust,kStock),add(kVat,kOpx));
-  /* Joanna 9 Dec: identical rows to the month-end close Cash bridge, no detail. Onco/KG/Boba have no FY27 budget: their cash sits in EBITDA (as in the 2026 bridge, where EBITDA is the whole group). */
+  const W=doc.weeks,P=wcPeriods(W,{g:"m",f:"2027-01-01",t:"2027-12-31"});const Zp=()=>P.map(()=>0);
+  const EP=ebParts(doc,X,P);const S=k=>Object.values(EP).reduce((a,z)=>a.map((v,j)=>v+(+z[j][k]||0)),Zp());
+  const fc=X.fc,start=P.map(p=>fc.bop[p.idx[0]]),end=P.map(p=>fc.eop[p.idx[p.idx.length-1]]);
+  const stk=S("stk"),vat=S("vat"),ar=S("ar");
+  /* Joanna 9 Dec: identical rows to the month-end close Cash bridge. 15 Dec: EBITDA = this case's EBITDA (ebParts), NWC = real working capital only (kids), every other flow on its own row */
   const rows=[
-    {k:"ct",t:"Corporate Tax paid",v:ct},
-    {k:"ebitda",t:"EBITDA Generation",v:add(ebitda,c.amz)},
+    {k:"ct",t:"Corporate Tax paid",v:S("ct")},
+    {k:"ebitda",t:"EBITDA Generation",v:S("ebitda")},
     {k:"earn",t:"Il Tutto Earnout",v:Zp()},
-    {k:"nwc",t:"Change in Net Working Capital",v:nwc},
-    {k:"fin",t:"Change in HSBC, Flexport, Shopify Balance",v:c.fin},
+    {k:"nwc",t:"Change in Net Working Capital",v:stk.map((v,j)=>v+vat[j]+ar[j])},
+    {k:"nwc.stk",t:"Stock: cost of sales less supplier payments",v:stk,kid:true},
+    {k:"nwc.vat",t:"VAT / GST timing, collected vs paid (incl. import VAT)",v:vat,kid:true},
+    {k:"nwc.ar",t:"2026 receivables collected in 2027 (Amazon brands file)",v:ar,kid:true,opt:true},
+    {k:"fin",t:"Change in HSBC, Flexport, Shopify Balance",v:S("fin")},
     {k:"hedge",t:"GS Hedge Liability (due Dec 2026)",v:Zp()},
     {k:"alix",t:"Alix Partners Fees (due Sept or Dec 2026)",v:Zp()},
-    {k:"exc",t:"Exceptionals paid",v:sub(c.one,nx)},
-    {k:"nx",t:"Nexxus sale proceeds",v:nx},
-    {k:"int",t:"Net interest paid",v:c.int},
+    {k:"exc",t:"Exceptionals paid",v:S("exc")},
+    {k:"nx",t:"Nexxus sale proceeds",v:S("nx")},
+    {k:"int",t:"Net interest paid",v:S("int")},
     {k:"capex",t:"Capex, leases and other non-current",v:Zp()},
     {k:"fx",t:"FX translation on USD reporting",v:Zp()},
-    {k:"fund",t:"CH Capital Injection",v:c.fund},
-    {k:"ic",t:"Intercompany",v:c.ic,opt:true}];
-  const calc=start.map((s,j)=>s+rows.reduce((a,r)=>a+r.v[j],0));
+    {k:"fund",t:"CH Capital Injection",v:S("fund")},
+    {k:"ic",t:"Intercompany",v:S("ic"),opt:true}];
+  const calc=start.map((s,j)=>s+rows.filter(r=>!r.kid).reduce((a,r)=>a+r.v[j],0));
   return {P,rows,start,end,calc,un:end.map((v,j)=>v-calc[j])}}
 /* the 2026 close bridge, mapped on the same rows */
 function eb26(){const m=St.months&&St.months[0];if(!m||!m.bridge)return null;let B;try{B=bridgeLive(m)}catch(_){B=m.bridge}
@@ -1019,79 +1070,82 @@ function ebTable(doc,X){
   const L=[];const mk=(t,v26,v27,o)=>L.push(Object.assign({t,v26:v26||c26.map(()=>null),v27},o||{}));
   const z=()=>D.P.map(()=>0);
   mk("Starting Cash (excl. restricted cash)",A&&A.start,add27(D.start,"start"),{b:true});
-  for(const r of D.rows){const v26=A?(A.rows[r.k]||null):null;if(r.opt&&!r.v.some(x=>Math.abs(x)>=0.5)&&!(v26&&v26.some(x=>Math.abs(+x||0)>=0.5)))continue;
-    mk(r.t,v26,add27(r.v),{k:r.k})}
+  for(const r of D.rows){const v26=A&&!r.kid?(A.rows[r.k]||null):null;if(r.opt&&!r.v.some(x=>Math.abs(x)>=0.5)&&!(v26&&v26.some(x=>Math.abs(+x||0)>=0.5)))continue;
+    mk(r.t,v26,add27(r.v),{k:r.k,kid:!!r.kid})}
   mk("Ending Balance (Calc)",A&&A.calc,add27(D.calc,"end"),{b:true});
   mk("Ending Balance (Reported, excl. restricted cash)",A&&A.end,add27(D.end,"end"),{b:true,g:true});
-  mk("Unreconciled",A&&A.un,add27(D.un),{});
+  mk("Unreconciled (2027: completeness check, bridge rows vs change in cash; not an EBITDA control)",A&&A.un,add27(D.un),{});
   /* gap FY2027 vs FY2026 */
-  for(const r of L){const a=r.v26&&r.v26.length?r.v26[r.v26.length-1]:null,b=r.v27[r.v27.length-1];r.gap=A?b-(+a||0):null}
+  for(const r of L){const a=r.v26&&r.v26.length?r.v26[r.v26.length-1]:null,b=r.v27[r.v27.length-1];r.gap=A&&!r.kid?b-(+a||0):null}
   return {c26,lab27,L,D}}
-/* 2027 by entity (Joanna 15 Dec "NECESITO QUE ILT, TUT SMO Y AMAZON BRANDS SE HABLEN CON SUS BUDGETS… EBITDA BUDGET, WORKING CAPITAL, EXCEPTIONALS, CORPORATE TAX… POR LEGAL ENTITY"):
-   EBITDA budget (FY27 budget by legal entity; HTL Lite; Onco/KG Physio/Boba = her "Amazon brands Top 20 SKUs" file at stock-only cost) → sales and costs vs budget → EBITDA of this case
-   → working capital, corporate tax, exceptionals, financing, intercompany → ending cash = dashboard. Live: follows every edit, case and button. */
-const HERB={"ONC":{"rec":8049.7,"oar":907.0,"mkt":-1755.8,"ful":-76.6},"KGP":{"rec":5733.2,"oar":776.6,"mkt":-1347.5,"ful":0.0},"BOB":{"rec":6394.0,"oar":627.2,"mkt":-920.1,"ful":-66.8}};
+/* 2027 by entity (Joanna 15 Dec "NECESITO QUE ILT, TUT SMO Y AMAZON BRANDS SE HABLEN CON SUS BUDGETS… EBITDA BUDGET, WORKING CAPITAL, EXCEPTIONALS, CORPORATE TAX… POR LEGAL ENTITY"; rebuilt 15 Dec, questionnaire 1.1–1.4):
+   EBITDA budget by legal entity (EBE27; HTL Lite; Onco/KG Physio/Boba = her Amazon-brands file v3 at stock-only cost) → FX to the cash model's rates → documented case cuts = EXPECTED EBITDA of this case;
+   EBITDA of this case from the cash lines (ebParts, independent of the budget) → UNEXPLAINED vs budget (control: red when more than ±300 per entity) → working capital, corporate tax, exceptionals,
+   Nexxus, financing, interest, funding, intercompany → ending cash = dashboard (completeness check). Live: follows every edit, case and button. */
+/* Her "Amazon brands Top 20 SKUs weekly cash" file v3 (inputs/up22/her.json, owner file of 15 Dec 2026), weeks starting 1 Jan–31 Dec 2027, USD'000, same definitions as before:
+   rec = Amazon (net of Amazon fees) + DTC + B2B receipts; oar = opening (2026) receivables collected; mkt = Amazon PPC + DTC + B2B marketing; ful = DTC & B2B fulfilment and commissions;
+   oarW = the opening receivables by week (incl. w/c 28 Dec 2026), taken out of the cost-of-sales base. Replaces the v2 figures (ONC rec 8,049.7, KGP 5,733.2, BOB 6,394.0). */
+const HERB={"ONC":{"rec":7717.5,"oar":907.0,"mkt":-1740.4,"ful":-76.2,"oarW":{"2026-12-28":97.2,"2027-01-04":226.8,"2027-01-11":226.8,"2027-01-18":226.8,"2027-01-25":226.8}},"KGP":{"rec":5481.7,"oar":776.6,"mkt":-1342.7,"ful":0.0,"oarW":{"2026-12-28":83.2,"2027-01-04":194.2,"2027-01-11":194.2,"2027-01-18":194.2,"2027-01-25":194.2}},"BOB":{"rec":6228.6,"oar":627.2,"mkt":-912.3,"ful":-66.2,"oarW":{"2026-12-28":67.2,"2027-01-04":156.8,"2027-01-11":156.8,"2027-01-18":156.8,"2027-01-25":156.8}}};
+const EB_UNX=300;/* RULES: any unexplained gap over ±0.3M per entity is an error */
 function ebEnt(doc,X){
   const W=doc.weeks,yi=W.map((w,i)=>w>="2027-01-01"&&w<="2027-12-31"?i:-1).filter(i=>i>=0);const i0=yi[0],i1=yi[yi.length-1];
-  const T=a=>yi.reduce((s,i)=>s+(+((a||[])[i])||0),0);const TP=it=>Object.entries(it.pay||{}).reduce((s,[w,v])=>s+(w>="2027-01-01"&&w<="2027-12-31"&&W.indexOf(w)>=0?(+v||0):0),0);
-  const FIN=/hsbc|fxpc|shopify capital|loan bond|draw-?down|id facility/i,IVAT=/import vat|import gst/i,VATL=/(^|\W)(vat|gst)(\W|$)/i,SOLD=["ONC","KGP","BOB"];
-  const UKX=/export|smyth|ireland|exhibitions|vat|returns|commission|comission|tutti\.com/i;
-  const herOn=St.scen==="nosale"||(typeof nxOffNow==="function"&&nxOffNow());
+  const herOn=ebHerOn(),ck=St.scen==="nosale"?"down":(St.up?"up":"base");
   const ed=X.ed||{},fe=(X.fc&&X.fc.entities)||{};const ord=["TUT","ILT","SMO","ONC","KGP","BOB","HTL"].filter(e=>ed[e]).concat(Object.keys(ed).filter(e=>!["TUT","ILT","SMO","HTL","ONC","KGP","BOB"].includes(e)));
-  const ctIts=itemsOf(doc,"tax").filter(it=>EB_CT.test(it.label||""));const nxIts=itemsOf(doc,"exc").filter(i=>i.cat==="Nexxus proceeds");
-  const cols=ord.map(e=>{const d=ed[e],cc=d.cats||{},L=d.lines||{},amz=SOLD.includes(e);const g=k=>T(cc[k]);const Ls=k=>(L[k]||[]);
-    let fin=0,iv=0;for(const l of Ls("pos")){if(FIN.test(l.label))fin+=T(l.v);else if(IVAT.test(l.label))iv+=T(l.v)}
-    const B=EBE27[e];const bs=k=>B&&B[k]?B[k].reduce((a,b)=>a+b,0):0;
-    const ct=ctIts.filter(it=>it.e===e).reduce((a,it)=>a+TP(it),0);const nx=nxIts.filter(it=>it.e===e).reduce((a,it)=>a+TP(it),0);
-    const other=Object.keys(cc).filter(k=>!["cobros","pos","log","mkt","opex","tax","one","ic","fund","int"].includes(k)).reduce((a,k)=>a+g(k),0);
-    let vatc=0,ukv=0;for(const l of Ls("cobros")){if(VATL.test(l.label))vatc+=T(l.v);else if(e==="TUT"&&!UKX.test(l.label))ukv+=T(l.v)/6}
-    let vatk=0;for(const k of ["log","mkt","opex"])for(const l of Ls(k))if(VATL.test(l.label))vatk+=T(l.v);
-    const costs=g("log")+g("mkt")+g("opex")+other-vatk;const stkPaid=g("pos")-fin-iv;
-    let eb0=0,sv=0,cv=0,kst=0,kar=0,cr=0;
-    if(amz){const H=HERB[e],K=STK_K[e]||0.5,oar=herOn&&H?H.oar:0;const net=g("cobros")-vatc-oar;cr=K;
-      if(herOn&&H){eb0=H.rec*(1-K)+H.mkt+H.ful;sv=(net-H.rec)*(1-K);cv=costs-(H.mkt+H.ful)}else{eb0=0;sv=net*(1-K);cv=costs}
-      kst=stkPaid+K*net;kar=oar}
-    else if(B&&bs("rev")){cr=-bs("cogs")/bs("rev");const net=g("cobros")-vatc-ukv;eb0=bs("rev")+bs("cogs")+bs("log")+bs("mkt")+bs("ovh");
-      sv=(net-bs("rev"))*(1-cr);cv=costs-(bs("log")+bs("mkt")+bs("ovh"));kst=stkPaid+cr*net}
-    else if(B){eb0=bs("ovh")+bs("log")+bs("mkt");cv=costs-eb0;sv=g("cobros")-vatc;kst=stkPaid}
-    else{sv=g("cobros")-vatc;cv=costs;kst=stkPaid}
-    const kvat=vatc+ukv+vatk+iv+(g("tax")-ct);
+  const EP=ebParts(doc,X,[{idx:yi}]);
+  const cols=ord.map(e=>{const p=EP[e][0],B=EBE27[e],f=ebFxf(doc,X,e),K=ebK(doc,X,e),amz=["ONC","KGP","BOB"].includes(e);const bs=k=>B&&B[k]?B[k].reduce((a,b)=>a+b,0):0;
     const en=fe[e]||{};const start=en.bop?+en.bop[i0]||0:0,end=en.eop?+en.eop[i1]||0:0;
-    const v={start,eb0,sv,cv,ebc:eb0+sv+cv,k:{stk:kst,vat:kvat,ar:kar},ct,exc:g("one")-nx,nx,fin,int:g("int"),fund:g("fund"),ic:g("ic"),end};
-    v.nwc=kst+kvat+kar;v.calc=start+v.ebc+v.nwc+ct+v.exc+nx+fin+v.int+v.fund+v.ic;v.un=end-v.calc;return {e,t:ENT[e]||e,v}});
-  const R=[["start","Starting cash (4 Jan 2027)",{b:true}],["eb0","EBITDA budget 2027 (FY27 budget by legal entity; HTL Lite; Onco/KG Physio/Boba: Joanna's top-20 SKUs file)"],
-    ["sv","Sales vs budget × margin after cost of sales (case cuts, 2026 level in Downside, Tutti EU/US in Onco/Boba)"],["cv","Costs vs budget (fulfilment, 3PL, marketing, overheads; HTL as today vs HTL Lite)"],["ebc","EBITDA of this case",{b:true}],
-    ["nwc","Change in working capital"],["k.stk","Stock: paid to suppliers vs cost of sales",{kid:true}],["k.vat","VAT / GST: collected vs paid (incl. import VAT; Tutti UK VAT inside receipts estimated at 1/6)",{kid:true}],["k.ar","Receivables 2026 collected in 2027 (her file)",{kid:true}],
-    ["ct","Corporate tax paid"],["exc","Exceptionals paid"],["nx","Nexxus sale proceeds"],["fin","Change in HSBC, Flexport, Shopify balance"],["int","Net interest paid"],["fund","CH Capital Injection"],["ic","Intercompany (sweeps to HTL)"],
-    ["calc","Ending Balance (Calc)",{b:true}],["end","Ending Balance (Reported, excl. restricted cash)",{b:true,g:true}],["un","Unreconciled"]];
-  const gv=(c,k)=>k.startsWith("k.")?c.v.k[k.slice(2)]:c.v[k];
-  const rows=R.map(([k,t,o])=>{const v=cols.map(c=>gv(c,k));return Object.assign({k,t,v:v.concat([v.reduce((a,b)=>a+b,0)])},o||{})}).filter(r=>!(["nx","fund","ic","k.ar"].includes(r.k)&&r.v.every(x=>Math.abs(x)<0.5)));
-  return {cols:cols.map(c=>c.t).concat(["Group"]),rows}}
+    let eb0=null,fx=null,cut=null,exp=null,u={rev:null,cogs:null,cost:null};
+    if(amz){if(herOn&&HERB[e]){const H=HERB[e],tr=bs("rev"),tc=bs("cogs"),tl=bs("log")+bs("mkt");/* her file at the stock-only ratio + their 3PL/overheads as in the model (her file has none) + Tutti Amazon EU/US budget */
+        eb0=H.rec*(1-K)+H.mkt+H.ful+p.mc+tr+tc+tl;fx=(tr+tc+tl)*(f-1);cut=0;exp=eb0+fx;
+        u={rev:p.net-(H.rec+tr*f),cogs:p.cogs-(-K*H.rec+tc*f),cost:p.costs-(H.mkt+H.ful+p.mc+tl*f)}}}/* Nexxus on: sold, no budget expectation */
+    else if(B){const br=bs("rev"),bc=bs("cogs"),bl=bs("log")+bs("mkt"),bo=bs("ovh"),c=br?-bc/br:0,vv=br?-bl/br:0;eb0=br+bc+bl+bo;fx=eb0*(f-1);
+      let cr=0,cc=0,cv=0;for(const [ce,ms,sh,mg] of (EB_CUTS[ck]||[]))if(ce===e){const r=ms.reduce((a,m)=>a+(+B.rev[m]||0),0)*sh*f;cr+=r;cc-=c*r;if(mg==="var")cv-=vv*r}
+      cut=cr+cc+cv;exp=eb0*f+cut;u={rev:p.net-(br*f+cr),cogs:p.cogs-(bc*f+cc),cost:p.costs-((bl+bo)*f+cv)}}
+    const v={start,eb0,fx,cut,exp,ebc:p.ebitda,unx:exp===null?null:p.ebitda-exp,u,k:{stk:p.stk,vat:p.vat,ar:p.ar},ct:p.ct,exc:p.exc,nx:p.nx,fin:p.fin,int:p.int,fund:p.fund,ic:p.ic,end};
+    v.nwc=p.stk+p.vat+p.ar;v.calc=start+v.ebc+v.nwc+v.ct+v.exc+v.nx+v.fin+v.int+v.fund+v.ic;v.chk=end-v.calc;return {e,t:ENT[e]||e,v}});
+  const fxs=["GBP","AUD"].map(c=>c+" "+(+((doc.fx||{})[c])||0).toFixed(4)+" vs budget "+EB_BFX[c].toFixed(4)).join(", ");
+  const R=[["start","Starting cash (4 Jan 2027)",{b:true}],
+    ["eb0","EBITDA budget 2027 by legal entity, at budget FX (Tutti AU in Il Tutto, Il Tutto UK in Tutti, Tutti Amazon EU/US in Onco/Boba; HTL Lite; Onco/KG Physio/Boba: your top-20 SKUs file v3 at stock-only cost plus their 3PL/overheads as in the model)"],
+    ["fx","FX: budget translated at the cash model's rates ("+fxs+")"],["cut","Documented case cuts (case note), at budget margin"],
+    ["exp","Expected EBITDA of this case (budget − documented cuts)",{b:true}],
+    ["ebc","EBITDA of this case, from the cash lines (collections net of VAT and 2026 receivables − stock-only cost of sales − logistics, marketing, overheads)",{b:true}],
+    ["unx","Unexplained vs budget (this case − expected; red when more than ±"+EB_UNX+")",{b:true,flag:true}],
+    ["u.rev","Net revenue vs budget (Amazon payouts are net of referral and FBA fees)",{kid:true}],["u.cogs","Cost of sales vs budget (stock-only ratio on collections vs budget cost of sales)",{kid:true}],
+    ["u.cost","Logistics, marketing, overheads vs budget (FBA fees not paid separately; HTL as today vs HTL Lite budget, HTL Lite memo only)",{kid:true}],
+    ["nwc","Change in working capital"],["k.stk","Stock: cost of sales less supplier payments",{kid:true}],["k.vat","VAT / GST timing: collected vs paid (incl. import VAT; Tutti UK VAT inside receipts estimated at 1/6)",{kid:true}],["k.ar","Receivables 2026 collected in 2027 (Amazon brands file)",{kid:true}],
+    ["ct","Corporate tax paid"],["exc","Exceptionals paid"],["nx","Nexxus sale proceeds"],["fin","Change in HSBC, Flexport, Shopify balance"],["int","Net interest paid"],["fund","Funding (CH capital injection, Shopify loan)"],["ic","Intercompany (sweeps to HTL)"],
+    ["calc","Ending Balance (Calc)",{b:true}],["end","Ending Balance (Reported, excl. restricted cash)",{b:true,g:true}],["chk","Completeness check: bridge rows vs change in cash (should be 0; not an EBITDA control)"]];
+  const gv=(c,k)=>k.startsWith("k.")?c.v.k[k.slice(2)]:k.startsWith("u.")?c.v.u[k.slice(2)]:c.v[k];
+  const tot=v=>v.some(x=>x!==null)?v.reduce((a,b)=>a+(b===null?0:b),0):null;
+  const rows=R.map(([k,t,o])=>{const v=cols.map(c=>gv(c,k));return Object.assign({k,t,v:v.concat([tot(v)])},o||{})}).filter(r=>!(["nx","fund","ic","k.ar"].includes(r.k)&&r.v.every(x=>x===null||Math.abs(x)<0.5)));
+  return {cols:cols.map(c=>c.t).concat(["Group"]),ents:cols.map(c=>c.e),rows}}
 /* Joanna 11 Dec: stock levels 2026 (NetSuite) and purchase trend, extended to 2027 with this case's cash flow and the FY27 budget.
    2026: Tutti, Il Tutto, Snuggle Me = NetSuite balance sheet inventory (on hand + in transit, GBP at 1.31015; Tutti to Oct, the others to Sep, later months estimated);
    purchases = change in stock + inventory cost of sales (NetSuite P&L). Onco, KG Physio, Boba = NetSuite stock ledger on hand at 31 Oct, months before rebuilt
    with Fox PO payments (+ freight & duty 23/32/32%) less P&L inventory cost of sales.
-   2027 (Dec-26 on): purchases = stock paid in this case (supplier payments, excl. HSBC/Flexport financing and import VAT); cost of sales = collections x ratio
+   2027 (Dec-26 on), from ebParts (15 Dec, questionnaire 1.2: one basis with the EBITDA tab): purchases = stock paid in this case (supplier payments, excl. HSBC/Flexport/Shopify financing and import VAT);
+   cost of sales = collections incl. VAT, EXCLUDING 2026 receivables collected in 2027 (her Amazon-brands file), x ratio at the cash model's FX (TUT, ILT: ratio x model rate / budget rate)
    (Tutti 0.487 = FY27 budget COGS / Base collections, Il Tutto 0.465 and Snuggle Me 0.443 = FY27 budget COGS / Base collections, Onco 0.39, KG Physio 0.435, Boba 0.58 = 2026 stock-ledger COGS / bank collections Jan–Oct; Amazon commissions (NetSuite 500501) excluded, payouts are already net of them);
-   stock = previous + purchases - cost of sales. Sale cases: Amazon brand stock leaves with Nexxus at completion. */
+   stock = previous + purchases - cost of sales, NOT clamped at zero: a negative month is shown and flagged. Sale cases: Amazon brand stock leaves with Nexxus at completion. */
 const STK26={"TUT":{"stock":[5995.0,6463.6,6382.4,5898.5,5947.9,5367.8,4600.6,4527.9,5734.3,7490.1,8453.3],"purch":[2000.0,1391.9,1127.6,859.2,1302.1,657.0,661.3,1134.4,2670.5,2738.7,2181.2],"cogs":[1591.8,923.2,1208.9,1343.1,1252.6,1237.1,1428.5,1207.1,1464.1,982.9,1218.0],"est":[0,0,0,0,0,0,0,0,0,0,1]},"ILT":{"stock":[2979.8,3257.4,3664.9,3630.1,3324.4,2946.3,2728.9,2456.6,2792.3,2399.0,2250.8],"purch":[891.4,964.2,1076.3,757.3,561.6,909.0,576.3,566.3,930.3,691.0,691.0],"cogs":[576.0,686.6,668.8,792.2,867.3,1287.0,793.8,838.6,594.6,1084.3,839.2],"est":[0,0,0,0,0,0,0,0,0,1,1]},"SMO":{"stock":[2715.6,2646.1,2471.2,2228.2,2237.3,1958.6,1930.8,1816.0,2429.6,2570.3,2736.8],"purch":[264.2,228.1,152.3,37.6,370.8,18.5,342.9,184.3,921.1,482.8,482.8],"cogs":[311.1,297.7,327.2,280.5,361.8,297.2,370.7,299.1,307.5,342.1,316.3],"est":[0,0,0,0,0,0,0,0,0,1,1]},"ONC":{"stock":[4295.7,4121.7,4115.6,3963.8,3652.0,3484.6,3323.4,3500.7,3468.5,3524.3,3481.8],"purch":[318.6,264.4,553.5,302.6,234.9,324.7,498.1,822.9,444.0,596.5,511.7],"cogs":[363.1,438.4,559.6,454.3,546.7,492.2,659.3,645.6,476.2,540.7,554.2],"est":[0,0,0,0,0,0,0,0,0,0,1]},"KGP":{"stock":[2093.1,2077.9,2040.4,2004.3,2146.9,2313.6,2146.2,2415.0,2502.2,2533.8,2575.5],"purch":[270.6,299.6,294.4,291.7,571.6,603.2,285.1,600.6,435.6,347.2,373.6],"cogs":[338.2,314.8,331.8,327.8,428.9,436.5,452.6,331.8,348.4,315.5,331.9],"est":[0,0,0,0,0,0,0,0,0,0,1]},"BOB":{"stock":[3359.1,3254.5,3274.7,3359.3,3162.7,3142.8,3160.9,3061.7,2874.3,2816.8,2591.7],"purch":[489.7,240.2,254.8,324.7,100.3,170.3,364.3,110.9,129.4,265.3,58.1],"cogs":[295.9,344.8,234.6,240.1,296.9,190.2,346.3,210.1,316.7,322.8,283.2],"est":[0,0,0,0,0,0,0,0,0,0,1]}};
 const STK_K={TUT:0.487,ILT:0.465,SMO:0.443,ONC:0.39,KGP:0.435,BOB:0.58},STK_E=["TUT","ILT","SMO","ONC","KGP","BOB"];
 /* Joanna 11 Dec: cover = forward months of cover = stock at month end ÷ average cost of sales of the next 3 months; past the horizon, the same month a year earlier */
-function stkCogsAvg(stock,cogs,i){const n=cogs.length;let s=0,sold=false;for(let k=1;k<=3;k++){let j=i+k;while(j>=n)j-=12;if(j>i&&stock[j]<=0.5)sold=true;s+=+cogs[j]||0}
+function stkCogsAvg(stock,cogs,i){const n=cogs.length;let s=0,sold=false;for(let k=1;k<=3;k++){let j=i+k;while(j>=n)j-=12;if(j>i&&Math.abs(stock[j])<=0.5)sold=true;s+=+cogs[j]||0}
   if(sold){s=0;for(let k=0;k<3;k++)s+=+cogs[Math.max(0,i-k)]||0}return s/3}/* entity sold to Nexxus inside the next 3 months: last 3 months instead */
 function stkCov(stock,cogs,i,avg){const a=avg!==undefined?avg:stkCogsAvg(stock,cogs,i);return a>0.5&&stock[i]>0.5?stock[i]/a:null}
-function stkData(doc,X){const W=doc.weeks,ed=X.ed||{},FIN=/hsbc|fxpc|shopify capital|loan bond|draw-?down|id facility/i,IVAT=/import vat|import gst/i;
+function stkData(doc,X){const W=doc.weeks;
   const L26=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"].map(m=>m+"-26"),M27=["2026-12"].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(m=>"2027-"+String(m).padStart(2,"0")));
   const L27=M27.map(m=>["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m.slice(5)-1]+"-"+m.slice(2,4));
   const nos=St.scen==="nosale"||nxOffNow(),comp=nos?null:(St.up?"2027-01":"2027-02");const out={labels:L26.concat(L27),n26:L26.length,ent:{}};
-  for(const e of STK_E){const A=STK26[e];if(!A)continue;const d=ed[e]||{},cc=d.cats||{},Lp=(d.lines||{}).pos||[];const col=M27.map(()=>0),pur=M27.map(()=>0);
-    W.forEach((w,i)=>{const k=M27.indexOf(w.slice(0,7));if(k<0)return;col[k]+=+((cc.cobros||[])[i])||0;for(const l of Lp){if(FIN.test(l.label)||IVAT.test(l.label))continue;pur[k]-=+((l.v||[])[i])||0}});
-    let st=A.stock[A.stock.length-1];const stk=[],cg=[];M27.forEach((m,k)=>{const c=STK_K[e]*col[k];cg.push(c);st=Math.max(0,st+pur[k]-c);if(comp&&["ONC","KGP","BOB"].includes(e)&&m>=comp)st=0;stk.push(st)});
-    out.ent[e]={stock:A.stock.concat(stk),purch:A.purch.concat(pur),cogs:A.cogs.concat(cg),est:A.est.concat(M27.map(()=>2))}}
+  /* 15 Dec (questionnaire 1.2): purchases and cost of sales from ebParts, the same basis as the EBITDA tab (stock-only ratio at the model's FX, 2026 receivables excluded); no clamp at zero */
+  const EP=ebParts(doc,X,M27.map(m=>({idx:W.map((w,i)=>w.slice(0,7)===m?i:-1).filter(i=>i>=0)})));
+  for(const e of STK_E){const A=STK26[e];if(!A)continue;const z=EP[e]||M27.map(()=>({pur:0,cogs:0}));const pur=z.map(p=>-p.pur),cg=z.map(p=>-p.cogs);
+    let st=A.stock[A.stock.length-1],neg=null;const stk=[];M27.forEach((m,k)=>{st=st+pur[k]-cg[k];if(comp&&["ONC","KGP","BOB"].includes(e)&&m>=comp)st=0;if(st<-0.5&&(!neg||st<neg.v))neg={v:st,m:L27[k]};stk.push(st)});
+    out.ent[e]={stock:A.stock.concat(stk),purch:A.purch.concat(pur),cogs:A.cogs.concat(cg),est:A.est.concat(M27.map(()=>2)),neg}}
   const g={stock:[],purch:[],cogs:[],est:[]};out.labels.forEach((_,i)=>{let a=0,b=0,c=0,x=0;for(const e in out.ent){const z=out.ent[e];a+=z.stock[i];b+=z.purch[i];c+=z.cogs[i];x=Math.max(x,z.est[i])}g.stock.push(a);g.purch.push(b);g.cogs.push(c);g.est.push(x)});out.grp=g;return out}
 function stockChart(o,W){const n=o.labels.length,H=o.H||220,pl=52,pr=14,pt=16,pb=28;const ax=axis([...o.stock,...o.purch],H,pt,pb),y=ax.y,bw=(W-pl-pr)/n,x=i=>pl+i*bw+bw/2;let s=grid(ax,W,pl,pr);
   const x0=pl+o.n26*bw;s=`<rect x="${x0}" y="${pt-8}" width="${W-pr-x0}" height="${H-pb-pt+8}" fill="var(--sunk)" opacity=".6"/><text x="${x0+6}" y="${pt+2}" font-size="10.5" fill="var(--muted)" font-style="italic">${esc(o.case)} →</text>`+s;
-  for(let i=0;i<n;i++){const v=o.stock[i],f=o.est[i]===2,e1=o.est[i]===1;s+=`<rect x="${pl+i*bw+bw*.16}" width="${bw*.68}" y="${y(v)}" height="${Math.max(0,y(0)-y(v))}" rx="2" fill="${o.col}" opacity="${f?.45:e1?.65:.9}"><title>${esc(o.labels[i])}: stock ${esc(fk(v))}${f||e1?" (estimate)":""} · purchases ${esc(fk(o.purch[i]))} · cost of sales ${esc(fk(o.cogs[i]))}${(()=>{const c=stkCov(o.stock,o.cogs,i);return c===null?"":" · cover "+c.toFixed(1)+" months (next 3 months' cost of sales)"})()}</title></rect>`;const hb=y(0)-y(v),lb=Math.round(v).toLocaleString("en-US");if(v>0.5)s+=hb>34?`<text transform="translate(${x(i)+3},${y(v)+4}) rotate(-90)" text-anchor="end" font-size="9" fill="${f||e1?"var(--ink)":"var(--surface)"}" font-weight="600" style="font-variant-numeric:tabular-nums">${lb}</text>`:`<text transform="translate(${x(i)+3},${y(v)-3}) rotate(-90)" font-size="9" fill="var(--muted)" style="font-variant-numeric:tabular-nums">${lb}</text>`}
+  for(let i=0;i<n;i++){const v=o.stock[i],f=o.est[i]===2,e1=o.est[i]===1;s+=`<rect x="${pl+i*bw+bw*.16}" width="${bw*.68}" y="${Math.min(y(v),y(0))}" height="${Math.abs(y(0)-y(v))}" rx="2" fill="${v<-0.5?"var(--neg)":o.col}" opacity="${f?.45:e1?.65:.9}"><title>${esc(o.labels[i])}: stock ${esc(fk(v))}${v<-0.5?" (BELOW ZERO: cost of sales exceeds opening stock + purchases)":""}${f||e1?" (estimate)":""} · purchases ${esc(fk(o.purch[i]))} · cost of sales ${esc(fk(o.cogs[i]))}${(()=>{const c=stkCov(o.stock,o.cogs,i);return c===null?"":" · cover "+c.toFixed(1)+" months (next 3 months' cost of sales)"})()}</title></rect>`;const hb=y(0)-y(v),lb=Math.round(v).toLocaleString("en-US");if(v<-0.5)s+=`<text x="${x(i)}" y="${y(v)+11}" text-anchor="middle" font-size="9" fill="var(--neg)" font-weight="700" style="font-variant-numeric:tabular-nums">${lb}</text>`;if(v>0.5)s+=hb>34?`<text transform="translate(${x(i)+3},${y(v)+4}) rotate(-90)" text-anchor="end" font-size="9" fill="${f||e1?"var(--ink)":"var(--surface)"}" font-weight="600" style="font-variant-numeric:tabular-nums">${lb}</text>`:`<text transform="translate(${x(i)+3},${y(v)-3}) rotate(-90)" font-size="9" fill="var(--muted)" style="font-variant-numeric:tabular-nums">${lb}</text>`}
   const pts=o.purch.map((v,i)=>`${x(i)},${y(v)}`);s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.6" points="${pts.slice(0,o.n26).join(" ")}"/><polyline fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4" points="${pts.slice(o.n26-1).join(" ")}"/>`;
   o.purch.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"><title>${esc(o.labels[i])}: purchases ${esc(fk(v))}</title></circle><text x="${x(i)}" y="${y(v)-6}" text-anchor="middle" font-size="8.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2.5" paint-order="stroke" style="font-variant-numeric:tabular-nums">${Math.round(v).toLocaleString("en-US")}</text>`});
   s+=xlabels(o.labels,W,x,H);return `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria||"Stock and purchases by month")}">${s}</svg>`}
@@ -1099,12 +1153,13 @@ function stkSection(doc,X){const D=stkData(doc,X),cs=scName(),T=(a,i,j)=>a.slice
   const sets=[["grp","Group (6 trading entities)","var(--e-GRP)",D.grp]].concat(STK_E.filter(e=>D.ent[e]).map(e=>[e,ENT[e]||e,"var(--e-"+e+")",D.ent[e]]));
   for(const [k,t,c,z] of sets)Charts["stk_"+k]=W=>stockChart({labels:D.labels,n26:n,stock:z.stock,purch:z.purch,cogs:z.cogs,est:z.est,col:c,case:cs,aria:t+": stock (bars) and purchases (line) by month",H:k==="grp"?260:220},W);
   const ents=STK_E.filter(e=>D.ent[e]).map(e=>D.ent[e]);const cov=(z,i)=>{const c=z===D.grp?stkCov(z.stock,z.cogs,i,ents.reduce((a,q)=>a+(q.stock[i]>0.5?stkCogsAvg(q.stock,q.cogs,i):0),0)):stkCov(z.stock,z.cogs,i);return c===null?"–":c.toFixed(1)};
-  const rows=sets.map(([k,t,c,z])=>`<tr><td class="lab"><span class="dot" style="background:${c}"></span>${esc(t)}</td><td class="n">${esc(fk(z.stock[n-1]))}</td><td class="n">${esc(fk(z.stock[z.stock.length-1]))}</td><td class="n">${esc(fk(T(z.purch,0,n)/n*12))}</td><td class="n">${esc(fk(T(z.purch,n+1,n+13)))}</td><td class="n">${esc(fk(T(z.cogs,0,n)/n*12))}</td><td class="n">${esc(fk(T(z.cogs,n+1,n+13)))}</td><td class="n">${cov(z,n-1)}</td><td class="n">${cov(z,z.stock.length-1)}</td></tr>`).join("");
+  const rows=sets.map(([k,t,c,z])=>`<tr><td class="lab"><span class="dot" style="background:${c}"></span>${esc(t)}</td><td class="n">${esc(fk(z.stock[n-1]))}</td><td class="n${z.stock[z.stock.length-1]<-0.5?" neg":""}">${esc(fk(z.stock[z.stock.length-1]))}</td><td class="n">${esc(fk(T(z.purch,0,n)/n*12))}</td><td class="n">${esc(fk(T(z.purch,n+1,n+13)))}</td><td class="n">${esc(fk(T(z.cogs,0,n)/n*12))}</td><td class="n">${esc(fk(T(z.cogs,n+1,n+13)))}</td><td class="n">${cov(z,n-1)}</td><td class="n">${cov(z,z.stock.length-1)}</td></tr>`).join("");
   const charts=sets.map(([k,t])=>`<div class="card" style="grid-column:1/-1"><h3>${esc(t)}</h3><div data-chart="stk_${k}"></div></div>`).join("");
   return `<div class="shead" style="margin-top:18px"><div><h2>Stock and purchases · 2026 actual, 2027 ${esc(cs)}</h2></div><div class="seg hz" role="group" aria-label="Case">${[["sale","base","Base"],["upside","up","Upside"],["harvest","down","Downside"]].map(([s,k,l])=>`<button type="button" data-stkcase="${s}" class="${caseKey()===k?"on":""}">${l}</button>`).join("")}</div><span class="small">Bars = stock at month end (pale = estimate / forecast) · line = purchases in the month · USD'000 · numbers on the bars = stock, on the line = purchases · hover a bar for cost of sales and months of cover (stock ÷ next 3 months' cost of sales)</span></div>
   <div class="card"><div class="tw"><table class="sx"><thead><tr><th class="lab">USD'000</th><th class="n">Stock Nov-26</th><th class="n">Stock Dec-27</th><th class="n">Purchases 2026 (annualised)</th><th class="n">Purchases 2027</th><th class="n">Cost of sales 2026 (annualised)</th><th class="n">Cost of sales 2027</th><th class="n">Cover Nov-26 (months)</th><th class="n">Cover Dec-27 (months)</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  ${(()=>{const ng=STK_E.filter(e=>D.ent[e]&&D.ent[e].neg);return ng.length?`<div class="small" style="margin:6px 0;padding:6px 10px;background:var(--neg-soft);color:var(--neg);font-weight:600">Stock below zero (not clamped): ${ng.map(e=>esc((ENT[e]||e)+" lowest "+fk(D.ent[e].neg.v)+" in "+D.ent[e].neg.m)).join("; ")}. Cost of sales in this case is more than the opening stock plus purchases: check the opening stock, the purchases or the cost ratio.</div>`:""})()}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px">${charts}</div>
-  <div class="small" style="margin-top:6px">2026: Tutti, Il Tutto and Snuggle Me = NetSuite balance sheet inventory (on hand + in transit; Tutti to Oct, the others to Sep, later months estimated); purchases = change in stock + inventory cost of sales. Onco, KG Physio and Boba = NetSuite stock ledger at 31 Oct (on hand), earlier months rebuilt from Fox PO payments plus freight &amp; duty less cost of sales. 2027: purchases = supplier payments in this case (excl. HSBC loan bond and Flexport financing, import VAT); cost of sales = collections × the FY27 budget ratio (Onco, KG Physio, Boba at their 2026 ratio)${St.scen==="nosale"||nxOffNow()?"":"; Amazon brand stock leaves with Nexxus at completion"}.</div>`}
+  <div class="small" style="margin-top:6px">2026: Tutti, Il Tutto and Snuggle Me = NetSuite balance sheet inventory (on hand + in transit; Tutti to Oct, the others to Sep, later months estimated); purchases = change in stock + inventory cost of sales. Onco, KG Physio and Boba = NetSuite stock ledger at 31 Oct (on hand), earlier months rebuilt from Fox PO payments plus freight &amp; duty less cost of sales. 2027: purchases = supplier payments in this case (excl. HSBC loan bond, Flexport and Shopify financing, import VAT); cost of sales = collections (excl. 2026 receivables collected in 2027) × the stock-only ratio (Tutti .487, Il Tutto .465, Snuggle Me .443 = FY27 budget cost of sales ÷ Base collections, translated at the cash model's FX; Onco .39, KG Physio .435, Boba .58 = 2026 ratio), the same cost of sales as the EBITDA tab; stock is not floored at zero${St.scen==="nosale"||nxOffNow()?"":"; Amazon brand stock leaves with Nexxus at completion"}.</div>`}
 function vEbitda(doc,X){
   const R=ebTable(doc,X),sc=scName();const D=R.D,T=v=>v.reduce((a,b)=>a+b,0);
   const n26=R.c26.length;
@@ -1114,14 +1169,17 @@ function vEbitda(doc,X){
   const g=k=>{const r=D.rows.find(x=>x.k===k);return r?T(r.v):0};const eb=g("ebitda"),nwc=g("nwc");
   const A=eb26();const fy=(k)=>A&&A.rows[k]?A.rows[k][A.cols.length-1]:null;
   const kp=(l,x,d,cls)=>`<div class="kpi"><span class="l">${l}</span><span class="v ${cls||""}">${esc(fk(x))}</span><span class="d">${d}</span></div>`;
+  const E=ebEnt(doc,X),uR=E.rows.find(r=>r.k==="unx"),uE=uR?E.ents.map((e,i)=>[e,uR.v[i]]).filter(([e,v])=>v!==null&&Math.abs(v)>EB_UNX):[];
   return `<section id="ebitda"><div class="shead"><div><div class="eyebrow">${esc(sc)}</div><h2>EBITDA to cash · 2026 and 2027 by month</h2></div><span class="small">Same rows as the month-end close Cash bridge · gap FY2027 vs FY2026 · follows the scenario switch and every edit</span></div>
-  <div class="kpis" style="--k:4">${kp("EBITDA 2027",eb,fy("ebitda")!==null?"FY2026 "+fk(fy("ebitda")):"FY27 budget")}${kp("Change in NWC 2027",nwc,fy("nwc")!==null?"FY2026 "+fk(fy("nwc")):"",nwc<0?"neg":"")}${kp("Cash generated 2027",D.end[D.end.length-1]-D.start[0],"Start Jan "+fk(D.start[0]))}${kp("Cash at end 2027",D.end[D.end.length-1],"Dashboard group balance",D.end[D.end.length-1]<St.settings.minCash?"neg":"")}</div>
+  <div class="kpis" style="--k:5">${kp("EBITDA 2027 (this case)",eb,fy("ebitda")!==null?"FY2026 "+fk(fy("ebitda")):"from the cash lines")}${kp("Unexplained vs budget",uR?uR.v[uR.v.length-1]:0,uE.length?uE.length+" "+(uE.length>1?"entities":"entity")+" over ±"+EB_UNX+": "+uE.map(([e])=>ENT[e]||e).join(", "):"no entity over ±"+EB_UNX,uE.length?"neg":"")}${kp("Change in NWC 2027",nwc,fy("nwc")!==null?"FY2026 "+fk(fy("nwc")):"",nwc<0?"neg":"")}${kp("Cash generated 2027",D.end[D.end.length-1]-D.start[0],"Start Jan "+fk(D.start[0]))}${kp("Cash at end 2027",D.end[D.end.length-1],"Dashboard group balance",D.end[D.end.length-1]<St.settings.minCash?"neg":"")}</div>
   <div class="card"><div class="tw"><table class="sx"><thead>${th}</thead><tbody>${body}</tbody></table></div></div>
-  ${(()=>{const E=ebEnt(doc,X);const h=`<tr><th class="lab">FY2027 · USD'000</th>${E.cols.map((c,i)=>`<th class="n${i===E.cols.length-1?" tc":""}">${esc(c)}</th>`).join("")}</tr>`;
-    const b=E.rows.map(r=>`<tr class="${r.g?"grand":r.b?"sub":""}${r.kid?" kid":""}"><td class="lab">${esc(r.kid?"   "+r.t:r.t)}</td>${r.v.map((x,i)=>cell(x,i===r.v.length-1?"tc":"")).join("")}</tr>`).join("");
-    return `<div class="shead" style="margin-top:18px"><div><h2>EBITDA to cash 2027 by entity</h2></div><span class="small">By legal entity: FY27 budget EBITDA (Tutti AU in Il Tutto, Il Tutto UK in Tutti, Tutti Amazon EU/US in Onco/Boba; HTL Lite; Onco/KG Physio/Boba = your top-20 SKUs file) → sales and costs vs budget → EBITDA of this case → working capital, tax, exceptionals, financing, intercompany → ending cash</span></div><div class="card"><div class="tw"><table class="sx"><thead>${h}</thead><tbody>${b}</tbody></table></div></div>`})()}
+  ${(()=>{const h=`<tr><th class="lab">FY2027 · USD'000</th>${E.cols.map((c,i)=>`<th class="n${i===E.cols.length-1?" tc":""}">${esc(c)}</th>`).join("")}</tr>`;
+    const fl=(r,x,i)=>r.flag&&i<r.v.length-1&&x!==null&&Math.abs(x)>EB_UNX?`<td class="n" style="background:var(--neg-soft);color:var(--neg);font-weight:700" title="More than ±${EB_UNX} not explained by the budget, FX or the documented case cuts">${esc(fk(x))}</td>`:cell(x,i===r.v.length-1?"tc":"");
+    const b=E.rows.map(r=>`<tr class="${r.g?"grand":r.b?"sub":""}${r.kid?" kid":""}"><td class="lab">${esc(r.kid?"   "+r.t:r.t)}</td>${r.v.map((x,i)=>fl(r,x,i)).join("")}</tr>`).join("");
+    return `<div class="shead" style="margin-top:18px"><div><h2>EBITDA to cash 2027 by entity</h2></div><span class="small">By legal entity: expected EBITDA (FY27 budget at the cash model's FX less the documented case cuts) against this case's EBITDA from the cash lines; the difference is the unexplained gap (red over ±${EB_UNX}). Then working capital, tax, exceptionals, Nexxus, financing, intercompany → ending cash.</span></div><div class="card"><div class="tw"><table class="sx"><thead>${h}</thead><tbody>${b}</tbody></table></div></div>
+    <div class="small" style="margin-top:6px">"–" = no budget expectation (Onco, KG Physio and Boba with Nexxus on: sold to Nexxus). HTL: the budget is HTL Lite, while the cash flow keeps HTL as today (HTL Lite is a memo only), so HTL's gap is that rule. Group expected and unexplained add only the entities with an expectation.</div>`})()}
   ${stkSection(doc,X)}
-  ${how(null,`<p>Same rows as the month-end close Cash bridge. 2026 columns are that bridge (Jan–Oct closed, Nov–Dec from the dashboard). 2027: EBITDA is the FY27 budget by entity (TUT, ILT, SMO, HTL; Tutti AU in ILT, Il Tutto UK in TUT) plus the cash of Onco, KG Physio and Boba, which have no FY27 budget; the other rows are this view of the dashboard by month, so Change in Net Working Capital is cash from operations less EBITDA. Last column = FY2027 less FY2026.</p>`)}</section>`}
+  ${how(null,`<p>Same rows as the month-end close Cash bridge. 2026 columns are that bridge (Jan–Oct closed, Nov–Dec from the dashboard). 2027, weeks in the month they start: <b>EBITDA Generation</b> is this case's EBITDA from the cash lines of every entity = collections net of VAT/GST and of 2026 receivables collected in 2027, less cost of sales, logistics, marketing and overheads. Cost of sales = the stock-only ratio on collections (Tutti .487, Il Tutto .465, Snuggle Me .443, Onco .39, KG Physio .435, Boba .58; Tutti and Il Tutto translated at the cash model's FX), excluding the 2026 receivables: the same cost of sales as the stock chart below. <b>Change in Net Working Capital</b> holds only stock (cost of sales less supplier payments), VAT/GST timing and the 2026 receivables. Corporate tax, exceptionals, financing, Nexxus proceeds, interest, funding and intercompany have their own rows. Unreconciled 2027 is a completeness check (all rows against the change in cash), not an EBITDA control; the EBITDA control is "Unexplained vs budget" in the table by entity: the FY27 budget by legal entity (bud_gbp.xlsx, Tutti AU in Il Tutto, Il Tutto UK in Tutti, Tutti Amazon EU/US in Onco/Boba; Onco/KG Physio/Boba = your top-20 SKUs file v3) at the cash model's FX, less the cuts written in the case note, against the EBITDA from the cash lines. Last column = FY2027 less FY2026.</p>`)}</section>`}
 
 /* ---------- key points (board) ---------- */
 function insights(doc,fc,pf){
@@ -1311,7 +1369,7 @@ function vSummary(doc,X,pf,n){
         const ts=[];for(const k of KS)for(const x of SS[k])if(!ts.find(z=>z.t===x.t))ts.push({t:x.t,b:x.tot||x.sub});const gv=(k,tt)=>{const a=SS[k].find(z=>z.t===tt);return a?a.v:0};
         const dc=d=>`<td class="n ${d<-0.5?"neg":d>0.5?"pos":""}">${Math.abs(d)<0.5?"–":esc(fs(d))}</td>`;
         return `<table class="wfc"><thead><tr><th class="lab">Group · ${n} weeks</th>${KS.map(k=>`<th class="n"${k===cur?' style="text-decoration:underline"':""}>${esc(CASES[k].lab)}</th>`).join("")}<th class="n">Upside vs Base</th><th class="n">Downside vs Base</th></tr></thead><tbody>${ts.map(x=>{const b=gv("base",x.t),u=gv("up",x.t),d=gv("down",x.t);return `<tr class="${x.b?"b":""}"><td class="lab">${esc(x.t)}</td><td class="n">${esc(f0(b))}</td><td class="n">${esc(f0(u))}</td><td class="n">${esc(f0(d))}</td>${dc(u-b)}${dc(d-b)}</tr>`}).join("")}</tbody></table>`})()}`})()}
-      ${how(null,`<p>A bridge from cash today to cash at the end of the horizon, or between the weeks you pick in From and To. The operating blocks come first and add up to <b>Operating cash flow before financing, interest and tax</b> (the bold row with the faded bar). Below it: financing (FXPC, HSBC, Shopify Capital and Amazon Lending drawdowns and repayments, which the model keeps inside the POs block), interest, tax, one-offs and, for an entity, intercompany. OpFCF in the Cashflow tab and the board pack is this subtotal plus financing, interest and tax. An "Other" row appears only when the model's closing cash and its blocks differ. Each bar is the total of one block over those weeks: green adds cash, red uses it. The longest red bars are where the money goes; that is where savings or timing changes have the biggest effect.</p>`)}</div>
+      ${how(null,`<p>A bridge from cash today to cash at the end of the horizon, or between the weeks you pick in From and To. The operating blocks come first and add up to <b>Operating cash flow before financing, interest and tax</b> (the bold row with the faded bar). Below it: financing (Flexport/FXPC, HSBC, Shopify Capital and Amazon Lending drawdowns and repayments, which the model keeps inside the POs block, plus the refinancing proceeds and the Shopify loan), interest, tax, one-offs and, for an entity, intercompany. OpFCF in the Cashflow tab and the board pack is this subtotal plus interest and tax; financing is shown below it in its own block. An "Other" row appears only when the model's closing cash and its blocks differ. Each bar is the total of one block over those weeks: green adds cash, red uses it. The longest red bars are where the money goes; that is where savings or timing changes have the biggest effect.</p>`)}</div>
     <div class="card">${S.grp?`<h3>Comment for the week</h3><div class="small" style="margin-bottom:6px">Goes into the board version</div><textarea data-note="summary" placeholder="${ro()?"":"Decisions, risks and funding this week…"}"${ro()?" readonly":""}>${esc(note(doc,"summary"))}</textarea>`:`<h3>Comment on ${esc(S.name)}</h3><textarea data-note="ent:${esc(S.e)}"${ro()?" readonly":""}>${esc(note(doc,"ent:"+S.e))}</textarea>`}</div>
   </div>`;
   h+=upliftCard(doc,S,n,eop,X);
@@ -1319,22 +1377,26 @@ function vSummary(doc,X,pf,n){
   return h+`</section>`;
 }
 /* waterfall steps of "What moves cash" (shared by the Summary tab and the board Excel) */
+const FIN_STEP="Financing (Flexport/FXPC, HSBC, Shopify Capital, Amazon Lending, refinancing, Shopify loan)";
 function wfSteps(doc,X,S,eop,n,i,j){const full=i===0&&j===n-1;const sl=(a,x,y)=>{let t=0;for(let q=x;q<=y;q++)t+=+((a||[])[q])||0;return t};
   const FINR=/fxpc|hsbc|shopify|lending/i,ps=X.fc.sections.find(x=>x.id==="pos"),eL=!S.grp&&X.ed&&X.ed[S.e]&&X.ed[S.e].lines&&X.ed[S.e].lines.pos;
-        const finL=(S.grp?(ps?ps.lines:[]).filter(l=>FINR.test(l.id+" "+l.label)):(eL||[]).filter(l=>FINR.test(l.label)));const fin=sl0=>{let t=0;for(const l of finL)t+=sl(l.v,i,j);return t};const FN=fin();
+        const finL=(S.grp?(ps?ps.lines:[]).filter(l=>FINR.test(l.id+" "+l.label)):(eL||[]).filter(l=>FINR.test(l.label)));const fin=sl0=>{let t=0;for(const l of finL)t+=sl(l.v,i,j);return t};const FNp=fin();
+        /* 15 Dec (A-006, Joanna OK 2.5): refinancing proceeds and the Shopify loan go to Financing, out of One-offs and Funding (display only) */
+        const iv=it=>sl(doc.weeks.map(w=>+((it.pay||{})[w])||0),i,j),FI=[...itemsOf(doc,"exc"),...fundIts(doc)].filter(it=>finIt(it)&&(S.grp||it.e===S.e)),FIo=FI.filter(it=>it.kind==="exc").reduce((a,it)=>a+iv(it),0),FIf=FI.filter(it=>it.kind==="fund").reduce((a,it)=>a+iv(it),0),FN=FNp+FIo+FIf;
         const BELOW=["int","tax","one","fund","ic"],edit=editable(doc),EM={one:"exc",tax:"tax"};
         /* what sits inside each bar, for the weeks picked: model lines, or the items for one-offs, taxes and funding; anything left is shown as one line so the parts add up */
         const kidsOf=(cid,v,onlyFin)=>{let L=[];
-          if(EM[cid]||cid==="fund"){const its=(cid==="fund"?fundIts(doc):itemsOf(doc,EM[cid])).filter(it=>S.grp||it.e===S.e);L=its.map(it=>({t:it.label||it.cat||"Item",e:S.grp?it.e:"",id:it.id,v:sl(doc.weeks.map(w=>+((it.pay||{})[w])||0),i,j)}))}
+          if(EM[cid]||cid==="fund"){const its=(cid==="fund"?fundIts(doc):itemsOf(doc,EM[cid])).filter(it=>(S.grp||it.e===S.e)&&!finIt(it));L=its.map(it=>({t:it.label||it.cat||"Item",e:S.grp?it.e:"",id:it.id,v:sl(doc.weeks.map(w=>+((it.pay||{})[w])||0),i,j)}))}
+          else if(cid==="fin"){L=kidsOf("pos",FNp,true).concat(FI.map(it=>({t:it.label||it.cat||"Item",e:S.grp?it.e:"",id:it.id,v:iv(it)})))}
           else{const sec=S.grp?(X.fc.sections.find(x=>x.id===cid)||{}).lines||[]:((X.ed&&X.ed[S.e]&&X.ed[S.e].lines)||{})[cid]||[];
             L=sec.filter(l=>cid!=="pos"||(onlyFin?FINR.test((l.id||"")+" "+l.label):!FINR.test((l.id||"")+" "+l.label))).map(l=>({t:l.label,v:sl(l.v,i,j)}))}
           /* lines with the same name are added up; model lines with no real name ("Y" or blank) go together */
           const g={},M=[];for(const x of L){const t=!x.id&&(!x.t||/^\s*y\s*$/i.test(x.t))?"PO lines (no name in the model)":x.t;if(x.id){M.push(x);continue}const kk=t+"|"+(x.e||"");if(!g[kk])M.push(g[kk]={t,e:x.e,v:0});g[kk].v+=x.v}
           /* rounded to whole thousands first, so the lines shown add up exactly to the bar as shown */
           L=M.map(x=>Object.assign(x,{v:Math.round(x.v)})).filter(x=>x.v!==0);const r=Math.round(v)-L.reduce((a,x)=>a+x.v,0);const isIt=!!(EM[cid]||cid==="fund");
-          if(!L.length&&!isIt)return [];if(r!==0)L.push({t:isIt?"In the model, not entered as items":"Other (not split by line)",v:r});return L};
-        const op=S.cats.filter(c=>!BELOW.includes(c.id)).map(c=>{const v=sl(c.v,i,j)-(c.id==="pos"?FN:0);return {k:c.id,t:c.id==="pos"&&Math.abs(FN)>=0.5?c.label.replace(/ & financing| y financiación/i,"").replace(/\s*\(POs\)/,"")+" (excl. financing)":c.label,v,kids:kidsOf(c.id,v),edit}});
-        const dn=[...(Math.abs(FN)>=0.5?[{k:"fin",t:"Financing (FXPC, HSBC, Shopify Capital, Amazon Lending)",v:FN,kids:kidsOf("pos",FN,true),edit}]:[]),...BELOW.map(k=>S.cats.find(c=>c.id===k)).filter(Boolean).map(c=>{const v=sl(c.v,i,j);return {k:c.id,t:c.id==="one"&&Math.abs(FN)>=0.5?c.label.replace(/ & financing/i,""):c.label,v,kids:kidsOf(c.id,v),edit}})];
+          if(!L.length&&!isIt)return [];if(r!==0)L.push({t:isIt?"In the model, not entered as items":cid==="fin"?"Rounding":"Other (not split by line)",v:r});return L};
+        const op=S.cats.filter(c=>!BELOW.includes(c.id)).map(c=>{const v=sl(c.v,i,j)-(c.id==="pos"?FNp:0);return {k:c.id,t:c.id==="pos"&&Math.abs(FN)>=0.5?c.label.replace(/ & financing| y financiación/i,"").replace(/\s*\(POs\)/,"")+" (excl. financing)":c.label,v,kids:kidsOf(c.id,v),edit}});
+        const dn=[...(Math.abs(FN)>=0.5?[{k:"fin",t:FIN_STEP,v:FN,kids:kidsOf("fin",FN),edit}]:[]),...BELOW.map(k=>S.cats.find(c=>c.id===k)).filter(Boolean).map(c=>{const v=sl(c.v,i,j)-(c.id==="one"?FIo:c.id==="fund"?FIf:0);return {k:c.id,t:c.id==="one"&&Math.abs(FN)>=0.5?c.label.replace(/ & financing/i,""):c.label,v,kids:kidsOf(c.id,v),edit}})];
         const opT=op.reduce((x,y)=>x+y.v,0),res=eop[j]-S.bop[i]-opT-dn.reduce((x,y)=>x+y.v,0);if(Math.abs(res)>=0.5)dn.push({t:"Other (not in a block in the model)",v:res});
         return [{t:i===0?"Cash today":`Cash at start of week of ${dt(doc.weeks[i])}`,v:S.bop[i],tot:true},...op.filter(c=>Math.abs(c.v)>=0.5),{t:"Operating cash flow (before financing, interest and tax)",v:opT,sub:true,a:S.bop[i]},...dn.filter(c=>Math.abs(c.v)>=0.5),{t:full?`Cash at ${n} weeks`:`Cash at end of week of ${dt(doc.weeks[j])}`,v:eop[j],tot:true},...(()=>{const U=itemsOf(doc,"upl").filter(u=>!u.inc&&!u.removed&&(S.grp||u.e===S.e)).sort((a,b)=>LIKS.indexOf(a.lik||"Medium")-LIKS.indexOf(b.lik||"Medium")),uv=u=>doc.weeks.map(w=>+((u.pay||{})[w])||0);const pre=i>0?U.reduce((a,u)=>a+sl(uv(u),0,i-1),0):0;
           const up=[...(Math.abs(pre)>=0.5?[{t:`Potential uplift in earlier weeks (before ${dt(doc.weeks[i])})`,v:pre}]:[]),...U.map(u=>({t:`Potential (${u.lik||"Medium"}): ${u.label}`,v:sl(uv(u),i,j),id:u.id,edit:editable(doc)})).filter(u=>Math.abs(u.v)>=0.5)];
@@ -1381,7 +1443,8 @@ function idfSumCard(doc,n){const R=idfRows(doc,n);if(!R.length)return "";const W
   return h}
 /* exceptional payments (One-offs items) in the next weeks, by week */
 function excCard(doc,S,hz){const W=doc.weeks.slice(0,hz),rows=[];
-  for(const it of excIts(doc,"exc"))if(S.grp||it.e===S.e)W.forEach((w,i)=>{const v=+((it.pay||{})[w])||0;if(Math.abs(v)>=0.5)rows.push(it.kind==="tim"?{w,i,label:it.label,sec:"Timing",e:it.e,v,go:"timing"}:{w,i,label:it.label,sec:it.cat||"One-off",e:it.e,v,id:it.id})});
+  /* 15 Dec (A-006): refinancing is financing, not an exceptional: left out of this list (shown in What moves cash · Financing); GoGlobal costs under their own name */
+  for(const it of excIts(doc,"exc"))if((S.grp||it.e===S.e)&&!finIt(it))W.forEach((w,i)=>{const v=+((it.pay||{})[w])||0;if(Math.abs(v)>=0.5)rows.push(it.kind==="tim"?{w,i,label:it.label,sec:"Timing",e:it.e,v,go:"timing"}:{w,i,label:it.label,sec:catLab(it)||"One-off",e:it.e,v,id:it.id})});
   rows.sort((a,b)=>a.i-b.i||a.v-b.v);const t=rows.reduce((a,r)=>a+r.v,0);
   return `<div class="card"><div class="shead"><h3>Exceptionals · next ${hz} weeks</h3><span class="small">${rows.length?`${new Set(rows.map(x=>x.id||x.label)).size} items, ${rows.length} payments · net ${esc(fk(t))}`:""}</span></div>${movesHTML(rows,S.grp,doc)}
     ${how(null,`<p>Every one-off payment and receipt in the next ${hz} weeks, week by week, from the One-offs tab. Click one to edit it (a timing line opens the Timing tab).</p>`)}</div>`}
@@ -1403,18 +1466,21 @@ const ocTxt=it=>"Only in "+it._oc.map(c=>CASE_LAB[c]).join(" / ")+(it.lever?" wi
 /* v97 (Joanna 8 Dec "aquí no puedo filtrar por periodo"): weekly series of every What-moves block and line (group), so the Excel can add up any From/To */
 function wfWeekly(doc,X,S,n){const W=doc.weeks.slice(0,n),Z=()=>W.map(()=>0),FINR=/fxpc|hsbc|shopify|lending/i,EM={one:"exc",tax:"tax"};
   const ps=X.fc.sections.find(x=>x.id==="pos"),finL=(ps?ps.lines:[]).filter(l=>FINR.test((l.id||"")+" "+l.label)),FNw=W.map((_,q)=>finL.reduce((a,l)=>a+(+((l.v||[])[q])||0),0));
-  const step={};let all=Z();for(const c of S.cats){const v=W.map((_,q)=>+((c.v||[])[q])||0);all=all.map((a,q)=>a+v[q]);step[c.id]=c.id==="pos"?v.map((x,q)=>x-FNw[q]):v}step.fin=FNw;
+  /* refinancing and the Shopify loan: Financing, not One-offs / Funding (same as wfSteps) */
+  const FI=[...itemsOf(doc,"exc"),...fundIts(doc)].filter(finIt),iw=it=>W.map(w=>+((it.pay||{})[w])||0),FIw=k=>W.map((_,q)=>FI.filter(it=>it.kind===k).reduce((a,it)=>a+iw(it)[q],0)),FIo=FIw("exc"),FIf=FIw("fund");
+  const step={};let all=Z();for(const c of S.cats){const v=W.map((_,q)=>+((c.v||[])[q])||0);all=all.map((a,q)=>a+v[q]);step[c.id]=c.id==="pos"?v.map((x,q)=>x-FNw[q]):c.id==="one"?v.map((x,q)=>x-FIo[q]):c.id==="fund"?v.map((x,q)=>x-FIf[q]):v}step.fin=FNw.map((x,q)=>x+FIo[q]+FIf[q]);
   const res=W.map((_,q)=>(+X.fc.eop[q]||0)-(+S.bop[q]||0)-all[q]);
-  const kids=(cid,onlyFin)=>{const out={};if(EM[cid]||cid==="fund"){for(const it of (cid==="fund"?fundIts(doc):itemsOf(doc,EM[cid])))out["id:"+it.id]=W.map(w=>+((it.pay||{})[w])||0);return out}
+  const kids=(cid,onlyFin)=>{const out={};if(EM[cid]||cid==="fund"){for(const it of (cid==="fund"?fundIts(doc):itemsOf(doc,EM[cid])))if(!finIt(it))out["id:"+it.id]=W.map(w=>+((it.pay||{})[w])||0);return out}
     const sec=(X.fc.sections.find(x=>x.id===cid)||{}).lines||[];for(const l of sec){const isF=FINR.test((l.id||"")+" "+l.label);if(cid==="pos"&&(onlyFin?!isF:isF))continue;const t=(!l.label||/^\s*y\s*$/i.test(l.label))?"PO lines (no name in the model)":l.label;const kk="t:"+t;const v=W.map((_,q)=>+((l.v||[])[q])||0);out[kk]=out[kk]?out[kk].map((a,q)=>a+v[q]):v}return out};
-  const K={};for(const c of S.cats)K[c.id]=kids(c.id,false);K.fin=kids("pos",true);
+  const K={};for(const c of S.cats)K[c.id]=kids(c.id,false);K.fin=kids("pos",true);for(const it of FI)K.fin["id:"+it.id]=iw(it);
   const upl={};for(const u of itemsOf(doc,"upl"))upl[u.id]=W.map(w=>+((u.pay||{})[w])||0);
   return {bop:W.map((_,q)=>+S.bop[q]||0),step,res,K,upl}}
-function altView(id,n){if(St.scen!=="sale"||!Object.keys(St.scenDocs||{}).length)return null;const keep=St.scen,sv=St.scope;let out=null;
-  const kh=St.harv,ku=St.up,kb=St.bleed;try{St.scen="nosale";St.harv=false;St.up=false;St.bleed=false;scenSync();const d0=St.weeks.find(w=>w.id===id);if(d0&&St.scenDocs[d0.id]){const X0=C(d0);const ex=St.horizon==="Y27"?extendDoc(d0,X0):{doc:d0,X:X0};const fc=ex.X.fc,eop=fc.eop.slice(0,n);
+/* 15 Dec (A-004, Joanna OK 2.6): the no-sale view is the Downside with the Downside's own buttons (St.levBy.down), like altGroupEop; before, it kept the buttons of the case on screen */
+function altView(id,n){if(St.scen!=="sale"||!Object.keys(St.scenDocs||{}).length)return null;const keep=St.scen,sv=St.scope,kl=St.lev;let out=null;
+  const kh=St.harv,ku=St.up,kb=St.bleed;try{St.scen="nosale";St.harv=false;St.up=false;St.bleed=false;St.lev=Object.assign({refi:false,shopify:false,goglobal:false,flexport:false,nexxus:false,hsbc:false},(St.levBy||{}).down||{});scenSync();const d0=St.weeks.find(w=>w.id===id);if(d0&&St.scenDocs[d0.id]){const X0=C(d0);const ex=St.horizon==="Y27"?extendDoc(d0,X0):{doc:d0,X:X0};const fc=ex.X.fc,eop=fc.eop.slice(0,n);
     St.scope="GRP";const S=scopeData(ex.doc,ex.X,null);const ent={};for(const e in (fc.entities||{}))ent[e]=fc.entities[e].eop.slice(0,n);
     const io=inOut(S,n);out={eop,ent,bop:fc.bop[0],steps:wfSteps(ex.doc,ex.X,S,eop,n,0,n-1),wk:wfWeekly(ex.doc,ex.X,S,n),inn:io.inn,out:io.out,net:fc.net.slice(0,n)}}}
-  catch(err){console.error(err);out=null}finally{St.scope=sv;St.scen=keep;St.harv=kh;St.up=ku;St.bleed=kb;scenSync()}return out}
+  catch(err){console.error(err);out=null}finally{St.scope=sv;St.scen=keep;St.harv=kh;St.up=ku;St.bleed=kb;St.lev=kl;scenSync()}return out}
 /* 10 Dec (Joanna "quedémonos solo con los de Jeff"; "las líneas debajo de cada caso muestran los demás casos"): Base / Upside / Downside */
 const CASES={base:{scen:"sale",harv:false,up:false,lab:"Base",col:"155EEF",bg:"E8EEF7"},up:{scen:"sale",harv:false,up:true,lab:"Upside",col:"067647",bg:"E7F4EC"},down:{scen:"nosale",harv:false,up:false,lab:"Downside",col:"B54708",bg:"FDF0E6"}}; /* Joanna 10 Dec "sácala de todas partes": Amazon bleed-down case removed */
 function curCase(){return St.scen==="nosale"?(St.harv?"bleed":"down"):(St.up?"up":"base")}
@@ -1829,23 +1895,29 @@ function vCashflow(doc,X,pf,n){
   if(St.scope!=="GRP"&&fc.entities&&fc.entities[St.scope])return `<section id="cashflow"><div class="shead"><div><div class="eyebrow">Detail · ${esc(ENT[St.scope])}</div><h2>${n}-week cashflow · ${esc(ENT[St.scope])}</h2></div><span class="small">USD'000 · ▸ opens the detail of each block</span></div>${entTable(doc,X,n,St.scope)}${elList(doc,St.scope,editable(doc))}<p class="small" style="margin:0">Open a block and click any week of a line to type a value (orange), or use Set assumption to give the line an amount and a frequency (blue). Each change is listed under Adjustments in the Group view, where it can be removed; one-offs and taxes are changed in their own tabs.</p></section>`;
   const adjs=itemsOf(doc,"adj");const adjCell=new Set();adjs.forEach(a=>Object.keys(a.pay||{}).forEach(k=>adjCell.add(a.sec+"/"+a.line+"@"+k)));
   const row=(cls,label,v,pre,totVal,ed,go,src)=>`<tr class="${cls}"><td class="lab">${pre||""}${esc(label)}</td>${(v||[]).slice(0,n).map((x,i)=>{const key=ed?ed+"@"+doc.weeks[i]:"",tp=srcTip(src,i,x);return `<td class="n${ed&&edit?" ed":""}${go?" go":""}${key&&adjCell.has(key)?" adj":""}${srcCls(src,i,x)}"${ed&&edit?` data-adj="${esc(ed)}" data-i="${i}" title="Adjust${tp?" · "+tp:""}"`:go?` data-go="${go}|${i}" title="Open the detail of this week"`:tp?` title="${tp}"`:""}>${esc(f0(x))}</td>`}).join("")}<td class="n tc">${esc(f0(totVal!==undefined?totVal:sum(v,n)))}</td></tr>`;
-  const secs=fc.sections.filter(s=>s.id!=="one"&&s.id!=="fund");
+  const secs=fc.sections.filter(s=>s.id!=="one"&&s.id!=="fund"),FV=finView(fc);/* 15 Dec (A-006): financing in its own block below OpFCF (display only) */
   let h=`<section id="cashflow"><div class="shead"><div><div class="eyebrow">Detail · Group</div><h2>${n}-week cashflow</h2></div><span class="small">USD'000 · ▸ opens by entity${edit?" · tap any amount to adjust it":""}</span></div>${srcOf(doc)?`<p class="small" style="margin:0 0 8px"><span class="lg sd" title="Open AR invoices, Open AP bills, Flexport Capital bills, HSBC loan bonds">From actual invoices / bills</span> <span class="lg sf">Forecast / assumption</span></p>`:""}
   <div class="tw"><table><thead><tr><th class="lab">Line</th>${wkHead(doc,W)}<th class="n tc">Total</th></tr></thead><tbody>`;
   h+=row("tot","Opening cash",fc.bop,"",fc.bop[0]);
-  for(const s of secs){
-    h+=`<tr class="sec"><td class="lab">${esc(s.label)}</td>${W.map(()=>"<td></td>").join("")}<td class="tc"></td></tr>`;
-    for(const l of s.lines){if(!l.v.slice(0,n).some(x=>Math.abs(x)>=0.5)&&!adjs.some(a=>a.sec===s.id&&a.line===l.id))continue;const k="cf:"+s.id+"/"+l.id,has=l.by&&l.by.length>1,open=St.open[k];
+  const lineRows=(s,ls)=>{for(const l of ls){if(!l.v.slice(0,n).some(x=>Math.abs(x)>=0.5)&&!adjs.some(a=>a.sec===s.id&&a.line===l.id))continue;const k="cf:"+s.id+"/"+l.id,has=l.by&&l.by.length>1,open=St.open[k];
       h+=row("",l.label,l.v,has?`<button type="button" class="tog" data-open="${esc(k)}" aria-expanded="${!!open}" aria-label="Show by entity">${open?"▾":"▸"}</button>`:`<span class="sp"></span>`,undefined,s.id==="tax"||l.id==="tim"?null:s.id+"/"+l.id,l.id==="tim"?"timing":s.id==="tax"?"taxes":null,s.id==="tax"||l.id==="tim"?null:srcFc(doc,s.id,l.id));
-      if(has&&open)for(const b of l.by)h+=row("kid",ENT[b.e]||b.e,b.v,"",undefined,null,null,s.id==="tax"||l.id==="tim"?null:srcFc(doc,s.id,l.id,b.e))}
-    h+=row("tot","Total "+lc(s.label),s.total)}
-  h+=row("tot","Operating cash flow (OpFCF)",fc.opfcf);
-  const one=fc.sections.find(s=>s.id==="one");if(one)h+=row("tot","One-offs",one.total,"",undefined,null,"oneoffs");
-  const fnd=fc.sections.find(s=>s.id==="fund");if(fnd){for(const l of fnd.lines)for(const b of l.by||[])h+=row("kid",(l.id==="upl"?"Potential uplift (included) · ":"Funding · ")+(ENT[b.e]||b.e),b.v,"",undefined,null,"funding");h+=row("tot","Funding (capital injections)",fnd.total,"",undefined,null,"funding")}
+      if(has&&open)for(const b of l.by)h+=row("kid",ENT[b.e]||b.e,b.v,"",undefined,null,null,s.id==="tax"||l.id==="tim"?null:srcFc(doc,s.id,l.id,b.e))}};
+  for(const s of secs){
+    h+=`<tr class="sec"><td class="lab">${esc(s.label)}${s.id==="pos"&&FV.lines.some(l=>l.src==="pos")?" (excl. financing)":""}</td>${W.map(()=>"<td></td>").join("")}<td class="tc"></td></tr>`;
+    lineRows(s,s.id==="pos"?s.lines.filter(l=>!finLine(l)):s.lines);
+    h+=row("tot","Total "+lc(s.label)+(s.id==="pos"&&FV.lines.some(l=>l.src==="pos")?" (excl. financing)":""),s.id==="pos"?vSub(s.total,FV.pos):s.total)}
+  h+=row("tot","Operating cash flow (OpFCF, before financing)",vSub(fc.opfcf,FV.pos));
+  if(FV.lines.some(l=>l.v.slice(0,n).some(x=>Math.abs(x)>=0.5))){const ps=fc.sections.find(s=>s.id==="pos");
+    h+=`<tr class="sec"><td class="lab">Financing</td>${W.map(()=>"<td></td>").join("")}<td class="tc"></td></tr>`;
+    if(ps)lineRows(ps,ps.lines.filter(finLine));
+    for(const l of FV.lines.filter(x=>x.src!=="pos"))if(l.v.slice(0,n).some(x=>Math.abs(x)>=0.5))h+=row("",l.label,l.v,`<span class="sp"></span>`,undefined,null,l.src==="fund"?"funding":"oneoffs");
+    h+=row("tot","Total financing",FV.total)}
+  const one=fc.sections.find(s=>s.id==="one");if(one)h+=row("tot","One-offs",vSub(one.total,FV.one),"",undefined,null,"oneoffs");
+  const fnd=fc.sections.find(s=>s.id==="fund");if(fnd){for(const l of fnd.lines)for(const b of l.by||[]){const v=l.id==="fund"&&FV.fundBy[b.e]?vSub(b.v,FV.fundBy[b.e]):b.v;if(v.slice(0,n).some(x=>Math.abs(x)>=0.5))h+=row("kid",(l.id==="upl"?"Potential uplift (included) · ":"Funding · ")+(ENT[b.e]||b.e),v,"",undefined,null,"funding")}h+=row("tot","Funding (capital injections)",vSub(fnd.total,FV.fund),"",undefined,null,"funding")}
   h+=row("tot","Net cash flow",fc.net);
   h+=row("grand","Closing cash",fc.eop,"",fc.eop[n-1]);
   if(pf)h+=row("kid","Closing cash · previous forecast",pf.fc.eop,"",pf.fc.eop[n-1]);
-  h+=`</tbody></table></div>`;
+  h+=`</tbody></table></div>`+unmappedHTML(fc);
   h+=elList(doc,null,edit);
   if(adjs.length||edit){h+=`<div class="card"><div class="shead"><h3>Adjustments made here</h3><span class="small">Taxes and one-offs are changed in their own tabs</span></div>${St.adjLast&&edit?`<p class="small" style="margin:8px 0 0">Removed: ${esc(St.adjLast.label||"a change")} · <button type="button" class="lnk" data-undel="1">Undo</button></p>`:""}`;
     if(!adjs.length)h+=`<p class="small" style="margin:0">No adjustments yet. Tap an amount in the table to change it; the cashflow, the entities and the board version recalculate.</p>`;
@@ -1866,14 +1938,19 @@ function vConsol(doc,X,pf,n){
   <p class="lede">Same layout as the Consol. FCF sheet in your Excel, so you can check line by line. It is live: adjustments, one-offs and taxes changed here flow through.${hl?` Rows for <b>${esc(ENT[hl])}</b> are highlighted.`:""}</p>
   <div class="tw"><table class="cx"><thead><tr><th class="lab">USD'000</th>${wkHead(doc,W)}<th class="n tc">Total</th></tr></thead><tbody>`;
   const ops=fc.sections.filter(s=>s.id!=="one"&&s.id!=="fund"),one=fc.sections.find(s=>s.id==="one"),fnd=fc.sections.find(s=>s.id==="fund");
-  for(const s of ops){
-    for(const l of s.lines){if(!l.v.slice(0,n).some(x=>Math.abs(x)>=0.5)&&!(l.by||[]).length)continue;
+  /* 15 Dec (A-006, Joanna OK 2.5): financing (facility lines of the POs block, refinancing, Shopify loan) in its own block below OpFCF; display only, Total Cash Flow unchanged */
+  const FV=finView(fc),fpos=FV.lines.some(l=>l.src==="pos"),lnRows=(s,ls)=>{for(const l of ls){if(!l.v.slice(0,n).some(x=>Math.abs(x)>=0.5)&&!(l.by||[]).length)continue;
       h+=row("ln",l.label,l.v,{ed:s.id==="tax"||l.id==="__ext"?null:s.id+"/"+l.id,go:s.id==="tax"?"taxes":null});
-      if(St.kids&&l.by&&l.by.length)for(const b of l.by)h+=row("kid","- "+b.e,b.v,{e:b.e})}
-    h+=row("tot",SEC_XL[s.id]||("Total "+s.label),s.total)}
-  h+=row("grand","OpFCF",fc.opfcf);
-  if(one){if(one.lines.length>1)for(const l of one.lines)if(l.v.slice(0,n).some(x=>Math.abs(x)>=0.5))h+=row("ln",l.label,l.v,{go:"oneoffs"});h+=row("tot","One-offs",one.total,{go:"oneoffs"})}
-  if(fnd){if(St.kids)for(const l of fnd.lines)for(const b of l.by||[])h+=row("kid","- "+b.e+(l.id==="upl"?" (potential uplift)":""),b.v,{e:b.e,go:"funding"});h+=row("tot","Funding (capital injections)",fnd.total,{go:"funding"})}
+      if(St.kids&&l.by&&l.by.length)for(const b of l.by)h+=row("kid","- "+b.e,b.v,{e:b.e})}};
+  for(const s of ops){
+    lnRows(s,s.id==="pos"?s.lines.filter(l=>!finLine(l)):s.lines);
+    h+=row("tot",(SEC_XL[s.id]||("Total "+s.label))+(s.id==="pos"&&fpos?" (excl. financing)":""),s.id==="pos"?vSub(s.total,FV.pos):s.total)}
+  h+=row("grand","OpFCF (before financing)",vSub(fc.opfcf,FV.pos));
+  if(FV.lines.some(l=>l.v.slice(0,n).some(x=>Math.abs(x)>=0.5))){const ps=fc.sections.find(s=>s.id==="pos");if(ps)lnRows(ps,ps.lines.filter(finLine));
+    for(const l of FV.lines.filter(x=>x.src!=="pos"))if(l.v.slice(0,n).some(x=>Math.abs(x)>=0.5)){h+=row("ln",l.label,l.v,{go:l.src==="fund"?"funding":"oneoffs"});if(St.kids)for(const b of l.by)h+=row("kid","- "+b.e,b.v,{e:b.e})}
+    h+=row("tot","Total Financing",FV.total)}
+  if(one){if(one.lines.length>1)for(const [k,l] of one.lines.entries())if(l.v.slice(0,n).some(x=>Math.abs(x)>=0.5))h+=row("ln",l.label,k===0?vSub(l.v,FV.one):l.v,{go:"oneoffs"});h+=row("tot","One-offs",vSub(one.total,FV.one),{go:"oneoffs"})}
+  if(fnd){if(St.kids)for(const l of fnd.lines)for(const b of l.by||[]){const v=l.id==="fund"&&FV.fundBy[b.e]?vSub(b.v,FV.fundBy[b.e]):b.v;if(v.slice(0,n).some(x=>Math.abs(x)>=0.5))h+=row("kid","- "+b.e+(l.id==="upl"?" (potential uplift)":""),v,{e:b.e,go:"funding"})}h+=row("tot","Funding (capital injections)",vSub(fnd.total,FV.fund),{go:"funding"})}
   h+=row("grand","Total Cash Flow",fc.net);
   if(fc.entities){const trading=["ONC","KGP","BOB","SMO","ILT","TUT"].filter(e=>fc.entities[e]);const fl=e=>flowX(doc,fc,e,n);
     const sub=Z(n).map((_,i)=>trading.reduce((a,e)=>a+(+fl(e)[i]||0),0));
@@ -1894,8 +1971,8 @@ function vConsol(doc,X,pf,n){
     if(fc.entities.TUT||fc.entities.ILT){const ex=fc.eop.map((v,i)=>v-(fc.entities.TUT?fc.entities.TUT.eop[i]:0)-(fc.entities.ILT?fc.entities.ILT.eop[i]:0));h+=row("tot","Excl. TUT & ILT (Nexxus Sale)",ex,{tot:ex[n-1]})}
     if(pf)h+=row("kid","EoP Cash · previous forecast",pf.fc.eop,{tot:pf.fc.eop[n-1]})}
   else{h+=row("tot","BoP Cash",fc.bop,{tot:fc.bop[0]});h+=row("grand","EoP Cash",fc.eop,{tot:fc.eop[n-1]})}
-  h+=`</tbody></table></div>
-  ${how("How this maps to your Excel",`<ul class="gl2"><li>Lines and entity sub-rows (- ONC, - KGP…) follow Consol. FCF. Lines without entity rows in the Excel are shown as one line.</li><li>Subtotals keep the Excel names: Total Collections, Net Trade Payments - POs, Marketing, Trade Payments - Logistics, Total Opex Payments, Total Interest, Total Tax, OpFCF, One-offs, Total Cash Flow.</li><li><b>Consolidated Entity Cash Flow</b> is each entity's cash flow before intercompany, so it adds up to Total Cash Flow.</li><li>BoP and EoP are per entity in USD; red and amber in EoP mark negative and below the ${esc(fk(em))} entity minimum.</li><li>Cells underlined in amber have an adjustment made here (listed in the Cashflow tab).</li></ul>`)}
+  h+=`</tbody></table></div>${unmappedHTML(fc)}
+  ${how("How this maps to your Excel",`<ul class="gl2"><li><b>Financing</b> (15 Dec): the FXPC/Flexport, HSBC, Shopify Capital and Amazon Lending lines that your Excel keeps inside Net Trade Payments - POs, the refinancing proceeds and the Shopify loan are shown in their own block below OpFCF, so OpFCF here is before financing (your Excel's OpFCF = OpFCF here + the facility lines of Total Financing). Total Cash Flow is unchanged.</li><li>Lines and entity sub-rows (- ONC, - KGP…) follow Consol. FCF. Lines without entity rows in the Excel are shown as one line.</li><li>Subtotals keep the Excel names: Total Collections, Net Trade Payments - POs, Marketing, Trade Payments - Logistics, Total Opex Payments, Total Interest, Total Tax, OpFCF, One-offs, Total Cash Flow.</li><li><b>Consolidated Entity Cash Flow</b> is each entity's cash flow before intercompany, so it adds up to Total Cash Flow.</li><li>BoP and EoP are per entity in USD; red and amber in EoP mark negative and below the ${esc(fk(em))} entity minimum.</li><li>Cells underlined in amber have an adjustment made here (listed in the Cashflow tab).</li></ul>`)}
   </section>`;
   return h;
 }
@@ -2004,7 +2081,7 @@ function vItems(doc,X,n,kind){
   /* date filter: a range of weeks inside the horizon */
   const F=St.xf[kind];const ra=Math.max(0,Math.min(n-1,F.w?+F.w[0]:0)),rb=Math.max(ra,Math.min(n-1,F.w?+F.w[1]:n-1)),W=WA.slice(ra,rb+1),nW=W.length,ranged=!(ra===0&&rb===n-1);
   const wLab=ranged?(nW>1?`weeks of ${dt(W[0])} to ${dt(W[nW-1])}`:`week of ${dt(W[0])}`):`${n} weeks`;
-  const catOf=it=>isTax?(ENT[it.e]||it.e):(it.cat||"Other");
+  const catOf=it=>isTax?(ENT[it.e]||it.e):ggIt(it)?GG_LAB:(it.cat||"Other");/* 15 Dec (A-006): GoGlobal costs under their own name, not with the Nexxus deal fees */
   const inH=it=>W.reduce((a,w)=>a+(+((it.pay||{})[w])||0),0);
   /* filters: category chips, text search, payments / receipts */
   const its0=[...itemsOf(doc,kind),...timAs(doc,kind)].filter(i=>St.scope==="GRP"||i.e===St.scope);
@@ -2051,7 +2128,7 @@ function vItems(doc,X,n,kind){
     {const oth=isTax?[]:otherExc(doc,kind).filter(it=>(St.scope==="GRP"||it.e===St.scope)&&W.some(w=>Math.abs(+((it.pay||{})[w])||0)>=0.5));
       if(oth.length){h+=`<tr class="sec"><td class="lab" colspan="${nW+3}">Only in other cases · in that case's colour, not in the totals above</td></tr>`;
         for(const it of oth){const k=ocKey(it),bg=EXT[k][1],bd=EXT[k][0],after=Object.entries(it.pay||{}).filter(([kk])=>doc.weeks.indexOf(kk)>rb).reduce((a,[,v])=>a+(+v||0),0);
-          h+=`<tr class="it" style="background:${bg};font-style:italic"><td class="lab" style="box-shadow:inset 3px 0 0 ${bd}">${esc(it.label)}<br><span class="meta">${esc(ENT[it.e]||it.e)} · ${esc(it.cat||"Other")} · ${esc(ocTxt(it))}</span></td>${W.map(w=>{const v=+((it.pay||{})[w])||0;return `<td class="c">${Math.abs(v)<0.5?"":esc(fk(v))}</td>`}).join("")}<td class="n tc">${esc(f0(inH(it)))}</td><td class="n">${esc(f0(after))}</td></tr>`}}}
+          h+=`<tr class="it" style="background:${bg};font-style:italic"><td class="lab" style="box-shadow:inset 3px 0 0 ${bd}">${esc(it.label)}<br><span class="meta">${esc(ENT[it.e]||it.e)} · ${esc(catLab(it)||"Other")} · ${esc(ocTxt(it))}</span></td>${W.map(w=>{const v=+((it.pay||{})[w])||0;return `<td class="c">${Math.abs(v)<0.5?"":esc(fk(v))}</td>`}).join("")}<td class="n tc">${esc(f0(inH(it)))}</td><td class="n">${esc(f0(after))}</td></tr>`}}}
     h+=`</tbody></table></div>`}
   h+=`</div>`;
   if(X.changed){const b=(doc.base&&doc.base[kind])||[];const bm=new Map(b.map(x=>[x.id,x]));const ch=[];
@@ -2113,7 +2190,7 @@ const NX_EN={"Contraprestación recibida":"Consideration received in the week","
 const NX_PAY="Payroll - Amazon (goes with the sale)";
 function nxData(doc,n){const W=doc.weeks.slice(0,n),nx=doc.nexxus||{rows:[]};
   const its=itemsOf(doc,"exc").filter(i=>!i.removed);const iv=it=>W.map(w=>+((it.pay||{})[w])||0);
-  const grp=(cat,lab,k)=>{const L=its.filter(i=>(i.cat||"Other")===cat).sort((x,y)=>(Object.keys(x.pay||{}).sort()[0]||"9")<(Object.keys(y.pay||{}).sort()[0]||"9")?-1:1);return {k,lab,cat,kids:L.map(it=>({it,v:iv(it)})),v:W.map((_,j)=>L.reduce((a,it)=>a+(+((it.pay||{})[W[j]])||0),0))}};
+  const grp=(cat,lab,k)=>{const L=its.filter(i=>(i.cat||"Other")===cat&&!ggIt(i)).sort((x,y)=>(Object.keys(x.pay||{}).sort()[0]||"9")<(Object.keys(y.pay||{}).sort()[0]||"9")?-1:1);return {k,lab,cat,kids:L.map(it=>({it,v:iv(it)})),v:W.map((_,j)=>L.reduce((a,it)=>a+(+((it.pay||{})[W[j]])||0),0))}};
   const ed=St.entdetail[doc.id],hl=ed&&ed.entities&&ed.entities.HTL&&ed.entities.HTL.lines&&ed.entities.HTL.lines.opex||[];const ml=hl.find(l=>l.label===NX_PAY);
   const adj=itemsOf(doc,"adj").filter(i=>i.sec==="opex"&&((i.line==="payroll"&&(i.label||"").startsWith(NX_PAY))||(i.eline&&i.e==="HTL"&&i.eline.label===NX_PAY)));
   const pv=W.map((w,j)=>(ml?+ml.v[j]||0:0)+adj.reduce((a,i)=>a+(+((i.pay||{})[w])||0),0));
@@ -2132,34 +2209,50 @@ function wkAdd(iso,k){const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDa
    Old terms (upfront + holdback % + instalments) are converted on read. */
 function nxNorm(t,doc){if(t&&t.pays)return t;t=t||{};const up=+t.up||0,rem=(+t.total||0)-up,hb=rem*(+t.hbPct||0)/100;
   return {total:+t.total||0,pays:up?[{amt:f3(up),w:t.upW||doc.weeks[0]}]:[],inst:{amt:f3(rem-hb),n:Math.max(1,Math.round(+t.n||1)),w1:t.w1||doc.weeks[0],every:Math.max(1,Math.round(+t.every||1))},hbW:t.hbW||doc.weeks[0],shares:t.shares||{}}}
-function nxTerms(doc){if(St.nxDraft&&St.nxDraft.doc===doc.id)return JSON.parse(JSON.stringify(St.nxDraft.t));const its=itemsOf(doc,"exc").filter(i=>(i.cat||"")==="Nexxus proceeds");const t=its.find(i=>i.nxt);if(t)return nxNorm(JSON.parse(JSON.stringify(t.nxt)),doc);
-  const by={};for(const i of its){const v=Object.values(i.pay||{}).reduce((a,x)=>a+(+x||0),0);by[i.e]=(by[i.e]||0)+v}const tot=Object.values(by).reduce((a,x)=>a+x,0)||0;
-  const sh={};for(const e in by)sh[e]=tot?by[e]/tot:0;const ws=its.flatMap(i=>Object.keys(i.pay||{})).sort();
-  return {total:f3(tot),pays:[],inst:{amt:f3(tot),n:1,w1:ws[ws.length-1]||doc.weeks[0],every:1},hbW:ws[ws.length-1]||doc.weeks[0],shares:sh}}
+/* 15 Dec (A-005 / B-018, Joanna OK 2.7): the tab shows the proceeds that are in this case's cash (the visible proceeds items). Terms stored on an item (nxt) are used only if they
+   rebuild exactly those proceeds (each receiving entity, each week of the forecast, ±0.5); otherwise they are stale (e.g. the Upside, whose terms sit on the shared holdback items) and Apply is blocked */
+const NX_RCV={KGP:"HTL"};/* KG Physio is a share deal: its proceeds are received by HTL (items e = HTL) */
+function nxCash(doc){const W=new Set(doc.weeks),m={};for(const it of itemsOf(doc,"exc").filter(i=>(i.cat||"")==="Nexxus proceeds"&&!i.removed))for(const [w,x] of Object.entries(it.pay||{})){if(!W.has(w)||!(+x))continue;const k=it.e+"|"+w;m[k]=(m[k]||0)+(+x)}return m}
+function nxFits(doc,t){const a=nxCash(doc),b={},W=new Set(doc.weeks);const L=nxItems(doc,t);for(const it of L)for(const [w,x] of Object.entries(it.pay||{})){if(!W.has(w)||!(+x))continue;const k=it.e+"|"+w;b[k]=(b[k]||0)+(+x)}
+  const bad=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>Math.abs((a[k]||0)-(b[k]||0))>0.5);return {ok:!bad.length,bad}}
+function nxStored(doc){const its=itemsOf(doc,"exc").filter(i=>(i.cat||"")==="Nexxus proceeds"&&i.nxt).sort((x,y)=>(x.nxt.role==="sched"?0:1)-(y.nxt.role==="sched"?0:1));const seen=new Set();let first=null;
+  for(const i of its){const k=JSON.stringify(Object.assign({},i.nxt,{role:null}));if(seen.has(k))continue;seen.add(k);const t=nxNorm(JSON.parse(JSON.stringify(i.nxt)),doc);delete t.role;if(!first)first={t,id:i.id};if(nxFits(doc,t).ok)return {t,ok:true,id:i.id}}
+  const ws=t=>[...(t.pays||[]).filter(x=>+x.amt).map(x=>fk(+x.amt)+" on "+dty(x.w)),...(+((t.inst||{}).amt)?[(t.inst.n||1)+" × "+fk(t.inst.amt/(t.inst.n||1))+" from "+dty(t.inst.w1)]:[])].join(", ");
+  const cash=nxCash(doc),cw={};for(const [k,x] of Object.entries(cash)){const w=k.split("|")[1];cw[w]=(cw[w]||0)+x}const cs=Object.keys(cw).sort().map(w=>fk(cw[w])+" on "+dty(w)).join(", ")||"none";
+  return {t:null,ok:false,why:first?`The deal terms stored on the item ${first.id} (${ws(first.t)}) do not match the Nexxus proceeds in this case's cash (${cs}).`:`No deal terms are stored on the Nexxus proceeds items of this case (proceeds in the cash: ${cs}).`}}
+function nxTerms(doc){if(St.nxDraft&&St.nxDraft.doc===doc.id)return JSON.parse(JSON.stringify(St.nxDraft.t));const st=nxStored(doc);if(st.ok)return JSON.parse(JSON.stringify(st.t));
+  /* no stored terms fit: the proceeds in the cash, as payments on a date, split by the entity that receives them */
+  const c=nxCash(doc),cw={},by={};for(const [k,x] of Object.entries(c)){const [e,w]=k.split("|");cw[w]=(cw[w]||0)+x;by[e]=(by[e]||0)+x}const tot=Object.values(by).reduce((a,x)=>a+x,0)||0;
+  const sh={};for(const e in by)sh[e]=tot?by[e]/tot:0;
+  return {total:f3(tot),pays:Object.keys(cw).sort().map(w=>({amt:f3(cw[w]),w})),inst:{amt:0,n:1,w1:doc.weeks[0],every:1},hbW:"",shares:sh,fromCash:true,why:st.why}}
 function nxSchedule(t){const P=(t.pays||[]).filter(x=>+x.amt),pt=P.reduce((a,x)=>a+(+x.amt||0),0),I=t.inst||{},n=Math.max(1,Math.round(+I.n||1)),ia=+I.amt||0,ev=Math.max(1,Math.round(+I.every||1)),inst=ia/n;
   const tr=P.map((x,j)=>({w:x.w,v:+x.amt,k:"Payment "+(j+1)}));if(ia)for(let j=0;j<n;j++)tr.push({w:wkAdd(I.w1,j*ev),v:inst,k:"Instalment "+(j+1)});
   const hb=f3((+t.total||0)-pt-ia);return {pt,ia,inst,n,ev,tr,hb,last:ia?wkAdd(I.w1,(n-1)*ev):null}}
-function nxItems(doc,t){const S=nxSchedule(t),out=[];const ents=[...new Set(Object.keys(t.shares||{}).concat(itemsOf(doc,"exc").filter(i=>(i.cat||"")==="Nexxus proceeds").map(i=>i.e)))];const I=nxIds(doc,ents);
-  for(const e of ents){const s=+((t.shares||{})[e])||0;const ids=[I[e].sched,I[e].hold];const nm=ENT[e]||e;const pay={};
+function nxItems(doc,t){const S=nxSchedule(t),out=[];const rc=e=>NX_RCV[e]||e,sh={};for(const [k,v] of Object.entries(t.shares||{}))sh[rc(k)]=(sh[rc(k)]||0)+(+v||0);
+  const ents=[...new Set(Object.keys(sh).concat(itemsOf(doc,"exc").filter(i=>(i.cat||"")==="Nexxus proceeds").map(i=>i.e)))];const I=nxIds(doc,ents);
+  /* 15 Dec (A-005, Joanna OK 2.7): generated items carry the case they belong to (scen sale + hscen base/up), so they never show in the other sale case */
+  const cs={scen:"sale",hscen:St.up?"up":"base"};
+  for(const e of ents){const s=+(sh[e])||0;const ids=[I[e].sched,I[e].hold];const sold=Object.keys(NX_RCV).find(k=>NX_RCV[k]===e&&(t.shares||{})[k]);const nm=sold?(ENT[sold]||sold)+" shares (received by "+e+")":ENT[e]||e;const pay={};
     for(const x of S.tr)if(Math.abs(x.v)>=0.0005&&s)pay[x.w]=f3((+pay[x.w]||0)+x.v*s);
-    const base={kind:"exc",cat:"Nexxus proceeds",e,week:doc.id};
+    const base={kind:"exc",cat:"Nexxus proceeds",e,week:doc.id,...cs};
     out.push({...base,id:ids[0],label:"Nexxus proceeds, "+nm+": "+S.tr.length+" payment"+(S.tr.length>1?"s":""),pay,nxt:{...t,role:"sched"},note:"Generated from the deal terms in the Nexxus tab ("+(s*100).toFixed(1)+"% of the deal for "+nm+")."});
     out.push({...base,id:ids[1],label:"Nexxus holdback / not yet scheduled, "+nm,pay:Math.abs(S.hb)>=0.5&&s&&t.hbW?{[t.hbW]:f3(S.hb*s)}:{},nxt:{...t,role:"hold"},note:"Total consideration less the scheduled payments, generated from the deal terms in the Nexxus tab."})}
   out.extra=ents.flatMap(e=>I[e].extra);return out}
 function nxRead(doc){const t0=nxTerms(doc),g=id=>{const el=document.getElementById(id);return el?el.value:""};const pays=[];for(let j=0;document.getElementById("nx-pa-"+j);j++)pays.push({amt:f3(+g("nx-pa-"+j)),w:g("nx-pw-"+j)});
   return {total:f3(+g("nx-total")),pays,inst:{amt:f3(+g("nx-ia")),n:Math.round(+g("nx-n")),w1:g("nx-w1"),every:Math.round(+g("nx-ev"))||1},hbW:g("nx-hbw"),shares:t0.shares}}
-function nxTermsCard(doc){const t=nxTerms(doc),S=nxSchedule(t),W=doc.weeks,dr=!!(St.nxDraft&&St.nxDraft.doc===doc.id);
+function nxTermsCard(doc){const t=nxTerms(doc),S=nxSchedule(t),W=doc.weeks,dr=!!(St.nxDraft&&St.nxDraft.doc===doc.id),st=nxStored(doc);
   const wsel=(id,v)=>`<select class="f" id="${id}">${(W.includes(v)?W:[v,...W]).map(w=>`<option value="${w}"${w===v?" selected":""}>${esc(dty(w))}</option>`).join("")}</select>`;
   const num=(id,v,st)=>`<input class="f" id="${id}" type="number" step="${st||"any"}" value="${esc(String(v))}" style="width:120px">`;
   const outH=[...S.tr.map(x=>x.w),...(Math.abs(S.hb)>=0.5&&t.hbW?[t.hbW]:[])].some(w=>!W.includes(w));
   const pr=(t.pays||[]).map((x,j)=>`<div class="nxpr"><label>Payment ${j+1} (USD'000)${num("nx-pa-"+j,x.amt)}</label><label>Week of${wsel("nx-pw-"+j,x.w)}</label><button type="button" class="lnk" data-nxpdel="${j}" aria-label="Remove payment ${j+1}">Remove</button></div>`).join("");
   return `<div class="card nxterms"><div class="shead"><h3>Deal terms · proceeds</h3><span class="small">Change any term and press Apply: the proceeds items are rebuilt and every tab follows</span></div>
+  ${st.ok?"":`<p class="small" style="margin:0 0 8px;color:var(--warn)"><b>Apply is blocked.</b> ${esc(st.why)} ${t.fromCash&&!dr?"The terms shown are the proceeds that are in this case's cash.":""} Change the proceeds items in the table below (open Consideration received), or fix the stored terms first.</p>`}
   <div class="nxg"><label>Total consideration (USD'000)${num("nx-total",f3(+t.total||0))}</label></div>
   <h4 class="nxh">Payments on a date</h4>${pr||`<p class="small" style="margin:0">None.</p>`}<button type="button" class="btn sm" data-nxpadd="1" style="width:auto;display:inline-flex;align-self:flex-start">+ Add payment</button>
   <h4 class="nxh">Equal instalments</h4><div class="nxg"><label>Total of the instalments (USD'000)${num("nx-ia",t.inst.amt)}</label><label>Number of instalments${num("nx-n",t.inst.n,"1")}</label><label>First instalment week${wsel("nx-w1",t.inst.w1)}</label><label>Every … weeks${num("nx-ev",t.inst.every,"1")}</label></div>
   <h4 class="nxh">Holdback / not yet scheduled</h4><div class="nxg"><label>Amount (total less the above)<span class="nxv${S.hb<-0.5?" neg":""}">${esc(fk(S.hb))}</span></label><label>Week of<select class="f" id="nx-hbw"><option value=""${t.hbW?"":" selected"}>Not in the cashflow yet</option>${W.map(w=>`<option value="${w}"${w===t.hbW?" selected":""}>${esc(dty(w))}</option>`).join("")}</select></label></div>
   <p class="small" style="margin:8px 0">${dr?"<b>Not applied yet.</b> ":"Now: "}${(t.pays||[]).filter(x=>+x.amt).map(x=>esc(fk(+x.amt))+" on "+esc(dty(x.w))).join(" · ")}${S.ia?`${(t.pays||[]).length?" · ":""}${S.n} × ${esc(fk(S.inst))} from ${esc(dty(t.inst.w1))} to ${esc(dty(S.last))}`:""}${Math.abs(S.hb)>=0.5?` · holdback ${esc(fk(S.hb))} ${t.hbW?"on "+esc(dty(t.hbW)):"not in the cashflow yet"}`:""}. Split by entity: ${Object.entries(t.shares||{}).map(([e,v])=>esc(ENT[e]||e)+" "+(v*100).toFixed(1)+"%").join(", ")}.${outH?" Some payments fall after the forecast weeks and are not in the cashflow.":""}</p>
-  <button type="button" class="btn pri" data-nxapply="1" style="width:auto;display:inline-flex;align-self:flex-start">Apply to the cashflow</button>${dr?` <button type="button" class="btn" data-nxundo="1" style="width:auto;display:inline-flex;align-self:flex-start">Discard changes</button>`:""}</div>`}
+  <button type="button" class="btn pri" data-nxapply="1" style="width:auto;display:inline-flex;align-self:flex-start"${st.ok?"":` disabled aria-disabled="true" title="${esc(st.why)}"`}>Apply to the cashflow</button>${dr?` <button type="button" class="btn" data-nxundo="1" style="width:auto;display:inline-flex;align-self:flex-start">Discard changes</button>`:""}</div>`}
 function vNexxus(doc,n){if(!doc.nexxus)return "";const D=nxData(doc,n),W=D.W,edit=editable(doc);
   const tds=(v,cls)=>v.map(x=>`<td class="n${cls||""}">${esc(f0(x))}</td>`).join("")+`<td class="n tc">${esc(f0(v.reduce((a,x)=>a+x,0)))}</td>`;
   const pr=D.rows[0].v.reduce((a,x)=>a+x,0);
@@ -2440,7 +2533,8 @@ function boardHTML(){
   <div class="kpis">${kp("Opening cash",fk(fc.bop[0]),"Actual bank balance")}${kp("Low point",fk(fc.eop[mi]),"Week of "+dty(doc.weeks[mi]))}${kp(YH?"Cash at "+dty(W[n-1]):"Cash at 13 weeks",fk(fc.eop[n-1]),pf?fs(fc.eop[n-1]-pf.fc.eop[n-1])+" vs previous forecast":ALT.map(x=>x.lab+": "+fk(x.v[n-1])).join(" · "))}${kp("Operating cash flow",fk(sum(fc.opfcf,n)),YH?n+" weeks":"13 weeks")}</div>
   <div class="chart">${chart}</div><div class="leg"><span><i></i>Closing cash ${esc(doc.label)}</span>${pf?`<span><i class="p"></i>Previous forecast</span>`:""}<span><i class="b"></i>Weekly net flow</span></div>
   <div class="two"><div><h2>Key points</h2><ul>${insights(doc0,X0.fc,pf13).map(x=>`<li>${esc(strip(x.t))}</li>`).join("")}</ul></div>${sumNote?`<div><h2>Commentary</h2><p>${esc(sumNote)}</p></div>`:""}</div></div>`;
-  let p2=`<div class="page"><h2>${YH?"Cash flow by month":"13-week cash flow"} · ${esc(scenTxt)}</h2>`+tbl(["USD'000",...PL,"Total"],[{c:["Opening cash",...pB(fc.bop).map(f0),f0(fc.bop[0])],cls:"b"},...fc.sections.map(s=>({c:[s.label,...pF(s.total).map(f0),f0(sum(s.total,n))]})),{c:["Operating cash flow",...pF(fc.opfcf).map(f0),f0(sum(fc.opfcf,n))],cls:"b"},{c:["Net cash flow",...pF(fc.net).map(f0),f0(sum(fc.net,n))],cls:"b"},{c:["Closing cash",...pE(fc.eop).map(f0),f0(fc.eop[n-1])],cls:"g"}]);
+  let p2=`<div class="page"><h2>${YH?"Cash flow by month":"13-week cash flow"} · ${esc(scenTxt)}</h2>`+tbl(["USD'000",...PL,"Total"],[...(()=>{/* 15 Dec (A-006): financing in its own row below operating cash flow (display only) */const FV=finView(fc),adj=s=>s.id==="pos"?vSub(s.total,FV.pos):s.id==="one"?vSub(s.total,FV.one):s.id==="fund"?vSub(s.total,FV.fund):s.total,R=(t,v,cls)=>({c:[t,...pF(v).map(f0),f0(sum(v,n))],...(cls?{cls}:{})}),op=fc.sections.filter(s=>s.id!=="one"&&s.id!=="fund"),lo=fc.sections.filter(s=>s.id==="one"||s.id==="fund");
+    return [{c:["Opening cash",...pB(fc.bop).map(f0),f0(fc.bop[0])],cls:"b"},...op.map(s=>R(s.label+(s.id==="pos"&&FV.lines.some(l=>l.src==="pos")?" (excl. financing)":""),adj(s))),R("Operating cash flow (before financing)",vSub(fc.opfcf,FV.pos),"b"),...(FV.total.slice(0,n).some(x=>Math.abs(x)>=0.5)?[R("Financing (Flexport/FXPC, HSBC, Shopify, refinancing)",FV.total)]:[]),...lo.map(s=>R(s.label,adj(s)))]})(),{c:["Net cash flow",...pF(fc.net).map(f0),f0(sum(fc.net,n))],cls:"b"},{c:["Closing cash",...pE(fc.eop).map(f0),f0(fc.eop[n-1])],cls:"g"}]);
   if(fc.entities)p2+=`<h2>Closing cash by entity</h2>`+tbl(["Entity","Opening",...PL],ENT_ORDER.filter(e=>fc.entities[e]).map(e=>({c:[ENT[e],f0(fc.entities[e].bop[0]),...pE(fc.entities[e].eop).map(f0)]})).concat([{c:["Group",f0(fc.bop[0]),...pE(fc.eop).map(f0)],cls:"g"}]).concat(ALT.map(x=>({c:["Group · "+x.lab,f0(fc.bop[0]),...pE(x.v).map(f0)],cls:"b"}))));
   p2+=`</div>`;
   let p3=`<div class="page"><h2>Reconciliation</h2>`;const orc=openingRecon(doc);
@@ -2848,7 +2942,7 @@ async function boardXLSX(){
     /* exceptionals, whole period */
     {const hz=n,rows=[];for(const it of excIts(doc,"exc"))W.slice(0,hz).forEach((w,i)=>{const v=+((it.pay||{})[w])||0;if(Math.abs(v)>=0.5)rows.push({w,i,it,v})});rows.sort((a2,b2)=>a2.i-b2.i||a2.v-b2.v);
       r++;sec(r,`Exceptionals · next ${hz} weeks (payments and receipts)`+(rows.length?` · ${new Set(rows.map(x=>x.it.id)).size} items, ${rows.length} payments · net ${fk(rows.reduce((a2,x)=>a2+x.v,0))}`:""),XC.tab["One-offs & taxes"]);r++;head(ws,r,2,["Item","Week","Category","Entity","Amount"]);r++;
-      for(const x of rows){ws.getCell(r,2).value=x.it.label;ws.getCell(r,3).value=dateOf(x.w);ws.getCell(r,3).numFmt="d mmm";ws.getCell(r,4).value=x.it.kind==="tim"?"Timing":x.it.cat||"One-off";ws.getCell(r,5).value=x.it.e;const c=ws.getCell(r,6);c.value=r3(x.v);c.numFmt=NF;c.font={color:{argb:"FF"+(x.v<0?XC.neg:XC.pos)}};if(soIt(x.it)){const yf={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+EXT[soIt(x.it)][1].slice(1)}};for(let k2=2;k2<=6;k2++)ws.getCell(r,k2).fill=yf}r++}
+      for(const x of rows){ws.getCell(r,2).value=x.it.label;ws.getCell(r,3).value=dateOf(x.w);ws.getCell(r,3).numFmt="d mmm";ws.getCell(r,4).value=x.it.kind==="tim"?"Timing":catLab(x.it)||"One-off";ws.getCell(r,5).value=x.it.e;const c=ws.getCell(r,6);c.value=r3(x.v);c.numFmt=NF;c.font={color:{argb:"FF"+(x.v<0?XC.neg:XC.pos)}};if(soIt(x.it)){const yf={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+EXT[soIt(x.it)][1].slice(1)}};for(let k2=2;k2<=6;k2++)ws.getCell(r,k2).fill=yf}r++}
       if(!rows.length){ws.getCell(r,2).value="Nothing material in these weeks.";r++}}
     r++;sec(r,"Which weeks burn cash?",XC.teal);r++;ws.getCell(r,2).value="Green: inflows · red: outflows · line: net";ws.getCell(r,2).font={size:9,color:{argb:"FF"+XC.muted}};r++;
     {const ir=r;put(ws,r,2,"Inflows",W.map((_,i)=>r3(inn[i]||0)),{});r++;const orr=r;put(ws,r,2,"Outflows",W.map((_,i)=>r3(out[i]||0)),{});r++;const nr=r;
@@ -2983,52 +3077,77 @@ async function boardXLSX(){
       put(ws,r,2,label,vals,st);ws.getCell(r,3+n).fill=fill(st.bg||"F7F7F7");if(st.src)for(let i=0;i<n;i++){const x=+v[i]||0;if(Math.abs(x)<0.5)continue;const sv=st.src[i];ws.getCell(r,3+i).fill=fill(sv!=null&&sv>=50?"FFF3BF":"DCFCE7")}r++;return r0};
     const nz=v=>v.slice(0,n).some(x=>Math.abs(x)>=0.0005);
     const ops=fc.sections.filter(s=>s.id!=="one"&&s.id!=="fund"),one=fc.sections.find(s=>s.id==="one"),fnd=fc.sections.find(s=>s.id==="fund");
-    const secR=[];
-    for(const s of ops){const lr=[],lv=[];
-      for(const l of s.lines){if(l.id==="tim"){const te=[...new Set(itemsOf(doc,"tim").filter(i=>i.sec===s.id).map(i=>i.e))];lv.push(l.v);const p=row(l.label,l.v,{bold:true});lr.push(p);(co.tim=co.tim||[]).push({r:p,sec:s.id});
+    /* 15 Dec (A-006, Joanna OK 2.5): financing (facility lines of the POs block, refinancing, Shopify loan) in its own block below OpFCF; display only, Total Cash Flow unchanged.
+       15 Dec (A-008, Joanna OK 2.8): every subtotal, total and balance is always a formula; where the parts do not add up to the dashboard's figure the difference is written as its own input row ("Other …"), so the formula still gives the dashboard value */
+    const FV=finView(fc),fpos=FV.lines.some(l=>l.src==="pos");
+    const resid=(label,tv,parts,rows)=>{const d=Z(n).map((_,i)=>(+tv[i]||0)-parts.reduce((a,p)=>a+(+p[i]||0),0));if(d.some(x=>Math.abs(x)>=0.01)){rows.push(row(label,d,{kid:true,indent:1}));parts.push(d)}};/* below 0.01 it is the rounding of the stored 3-decimal values */
+    const secR=[],secV=[];
+    const lineBlock=(s,ls,lr,lv)=>{for(const l of ls){if(l.id==="tim"){const te=[...new Set(itemsOf(doc,"tim").filter(i=>i.sec===s.id).map(i=>i.e))];lv.push(l.v);const p=row(l.label,l.v,{bold:true});lr.push(p);(co.tim=co.tim||[]).push({r:p,sec:s.id});
           for(const e of te){const b=(l.by||[]).find(x=>x.e===e);co.tim.push({r:row("- "+e,b?b.v:Z(n),{kid:true,indent:1}),sec:s.id,e})}continue}
         const kids=(l.by||[]).filter(b=>nz(b.v));if(!nz(l.v)&&!kids.length)continue;lv.push(l.v);
         const sx=s.id==="tax"?null:srcFc(doc,s.id,l.id),sk=e=>s.id==="tax"?null:srcFc(doc,s.id,l.id,e);
         if(kids.length&&tie(l.v,kids.map(k=>k.v))){const a=r+1,b=r+kids.length;lr.push(row(l.label,l.v,{bold:true,src:sx,f:L=>`SUM(${L}${a}:${L}${b})`}));for(const k of kids)row("- "+k.e,k.v,{kid:true,indent:1,src:sk(k.e)})}
-        else{lr.push(row(l.label,l.v,{bold:true,src:sx}));for(const k of kids)row("- "+k.e,k.v,{kid:true,indent:1,src:sk(k.e)})}}
+        else{lr.push(row(l.label,l.v,{bold:true,src:sx}));for(const k of kids)row("- "+k.e,k.v,{kid:true,indent:1,src:sk(k.e)})}}};
+    for(const s of ops){const lr=[],lv=[];lineBlock(s,s.id==="pos"?s.lines.filter(l=>!finLine(l)):s.lines,lr,lv);
       if(s.id==="tax"&&lr.length===1)co.taxLine=lr[0];
-      const okS=tie(s.total,lv);secR.push(row(SEC_XL[s.id]||("Total "+s.label),s.total,{bold:true,bg:XC.grey,f:okS?L=>sumL(L,lr):null}));r++}
-    const okO=tie(fc.opfcf,ops.map(s=>s.total));const opR=co.op=row("OpFCF",fc.opfcf,{bold:true,bg:XC.grand,grand:true,f:okO?L=>sumL(L,secR):null});r++;
-    const nets=[[opR,fc.opfcf]];
-    if(one){const lr=[],lv=[];if(one.lines.length>1)for(const l of one.lines)if(nz(l.v)){lr.push(row(l.label,l.v,{bold:true}));lv.push(l.v)}
-      const ok1=lr.length&&tie(one.total,lv);const oneR=co.one=row("One-offs",one.total,{bold:true,bg:XC.grey,f:ok1?L=>sumL(L,lr):null});co.oneLinked=!lr.length;nets.push([oneR,one.total])}
-    /* funding always has its row, so an amount typed in the Funding sheet flows through */
-    const fv=fnd?fnd.total:Z(n),fby={};for(const l of fnd?fnd.lines:[])for(const b of l.by||[]){const t=fby[b.e]=fby[b.e]||Z(n);for(let i=0;i<n;i++)t[i]+=+b.v[i]||0}
+      const tv=s.id==="pos"?vSub(s.total,FV.pos):s.total;resid("Other (block total not split by line)",tv,lv,lr);
+      secR.push(row((SEC_XL[s.id]||("Total "+s.label))+(s.id==="pos"&&fpos?" (excl. financing)":""),tv,{bold:true,bg:XC.grey,f:L=>sumL(L,lr)}));secV.push(tv);r++}
+    const opV=vSub(fc.opfcf,FV.pos);resid("Other (OpFCF not in a block)",opV,secV,secR);
+    const opR=co.op=row("OpFCF (before financing)",opV,{bold:true,bg:XC.grand,grand:true,f:L=>sumL(L,secR)});r++;
+    const nets=[[opR,opV]];
+    /* financing block: facility lines (with their entity rows) + refinancing and Shopify loan (linked to the One-offs & taxes and Funding sheets below) */
+    co.finIt=[];if(FV.lines.some(l=>nz(l.v))){const ps=fc.sections.find(s=>s.id==="pos"),lr=[],lv=[];ws.getCell(r,2).value="Financing";ws.getCell(r,2).font={bold:true};r++;
+      if(ps)lineBlock(ps,ps.lines.filter(finLine),lr,lv);
+      for(const l of FV.lines.filter(x=>x.src!=="pos")){if(!nz(l.v))continue;const kids=l.by.filter(b=>nz(b.v)),a=r+1,b=r+kids.length,ok=kids.length&&tie(l.v,kids.map(k=>k.v));
+        const lr0=row(l.label,l.v,{bold:true,f:ok?L=>`SUM(${L}${a}:${L}${b})`:null});lr.push(lr0);lv.push(l.v);const kr=[];for(const k of kids)kr.push({r:row("- "+k.e,k.v,{kid:true,indent:1}),e:k.e});co.finIt.push({r:lr0,src:l.src,its:l.its||[],kids:ok?kr:[]})}
+      resid("Other financing (not split by line)",FV.total,lv,lr);
+      const finR=co.fin=row("Total Financing",FV.total,{bold:true,bg:XC.grey,f:L=>sumL(L,lr)});nets.push([finR,FV.total]);r++}
+    if(one){const lr=[],lv=[];if(one.lines.length>1)for(const [k,l] of one.lines.entries()){const v=k===0?vSub(l.v,FV.one):l.v;if(nz(v)){lr.push(row(l.label,v,{bold:true}));lv.push(v)}}
+      const ov=vSub(one.total,FV.one);if(lr.length)resid("Other one-offs (not split by line)",ov,lv,lr);
+      const oneR=co.one=row("One-offs",ov,{bold:true,bg:XC.grey,f:lr.length?L=>sumL(L,lr):null});co.oneLinked=!lr.length;nets.push([oneR,ov])}
+    /* funding always has its row, so an amount typed in the Funding sheet flows through (the Shopify loan is in Financing above) */
+    const fv=fnd?vSub(fnd.total,FV.fund):Z(n),fby={};for(const l of fnd?fnd.lines:[])for(const b of l.by||[]){const t=fby[b.e]=fby[b.e]||Z(n);for(let i=0;i<n;i++)t[i]+=(+b.v[i]||0)-(l.id==="fund"&&FV.fundBy[b.e]?+FV.fundBy[b.e][i]||0:0)}
     for(const e of ENT_ORDER)if(fby[e]&&nz(fby[e]))co.fund[e]=row("- "+e,fby[e],{kid:true,indent:1});
     const fundR=co.fundT=row("Funding (capital injections)",fv,{bold:true,bg:XC.grey});nets.push([fundR,fv]);
-    const okT=tie(fc.net,nets.map(x=>x[1]));const tcR=row("Total Cash Flow",fc.net,{bold:true,bg:XC.grand,grand:true,f:okT?L=>nets.map(x=>L+x[0]).join("+"):null});r++;
+    {const nv=nets.map(x=>x[1]),nr=nets.map(x=>x[0]);resid("Other (Total Cash Flow not in a block)",fc.net,nv,nr);nets.length=0;nr.forEach((x,k)=>nets.push([x,nv[k]]))}
+    const tcR=row("Total Cash Flow",fc.net,{bold:true,bg:XC.grand,grand:true,f:L=>nets.map(x=>L+x[0]).join("+")});r++;
     if(fc.entities){const tr=["ONC","KGP","BOB","SMO","ILT","TUT"].filter(e=>fc.entities[e]);const fl=e=>flowX(doc,fc,e,n);
       head(ws,r,2,["Consolidated Entity Cash Flow",...W.map(()=>""),""]);r++;
       const sub=Z(n).map((_,i)=>tr.reduce((a,e)=>a+(+fl(e)[i]||0),0));const fr=tr.map(e=>co.efcf[e]=row(e+" · "+ENT[e],fl(e)));const subR=row("OpFCF (trading entities)",sub,{bold:true,bg:XC.grey,f:fr.length?L=>sumL(L,fr):null});
       const hR=fc.entities.HTL?co.efcf.HTL=row("HTL · "+ENT.HTL,fl("HTL")):0;const cfR=row("Consolidated FCF",sub.map((v,i)=>v+(fc.entities.HTL?+fl("HTL")[i]||0:0)),{bold:true,bg:XC.grand,grand:true,f:L=>L+subR+(hR?"+"+L+hR:"")});
-      row("Check: entities less Total Cash Flow (should be 0)",Z(n),{kid:true,f:L=>L+cfR+"-"+L+tcR});r++;
+      row("Check: entities less Total Cash Flow (should be 0)",sub.map((v,i)=>v+(fc.entities.HTL?+fl("HTL")[i]||0:0)-(+fc.net[i]||0)),{kid:true,f:L=>L+cfR+"-"+L+tcR});r++;
       const order=["HTL","KGP","ONC","BOB","SMO","ILT","TUT"].filter(e=>fc.entities[e]);
       /* BoP and EoP by entity come from the Cash by entity sheet (opening + net flow = closing); the group lines add them up */
       head(ws,r,2,["BoP Cash",...W.map(()=>""),""]);r++;for(const e of order)co.bop[e]=row(e,fc.entities[e].bop,{tot:fc.entities[e].bop[0],tf:r0=>c1+r0});
       /* group cash runs on Total Cash Flow (opening = last week's closing), so any line changed above moves it; the entity rows are checked against it */
-      const okB=tie(fc.bop,order.map(e=>fc.entities[e].bop)),okC=okT&&tie(fc.eop,[fc.bop,fc.net]),gb=r,ge=r+order.length+3;
-      co.gB=row("BoP Cash",fc.bop,{bold:true,bg:XC.grand,grand:true,tot:fc.bop[0],tf:r0=>c1+r0,f:(L,i)=>i&&okC?CL(2+i)+ge:okB?sumL(L,order.map(e=>co.bop[e])):null});r++;
+      /* 15 Dec (A-008, Joanna OK 2.8): group cash is always the formula BoP + Total Cash Flow (week 1 BoP = the entities), and the check row against the entities is always written; it shows the difference when the flows do not add up to the closing cash (values below are what the formulas give) */
+      const gb=r,ge=r+order.length+3,gBx=[],gEx=[];for(let i=0;i<n;i++){gBx.push(i?gEx[i-1]:order.reduce((a,e)=>a+(+fc.entities[e].bop[0]||0),0));gEx.push(gBx[i]+(+fc.net[i]||0))}
+      co.gB=row("BoP Cash",gBx,{bold:true,bg:XC.grand,grand:true,tot:gBx[0],tf:r0=>c1+r0,f:(L,i)=>i?CL(2+i)+ge:sumL(L,order.map(e=>co.bop[e]))});r++;
       head(ws,r,2,["EoP Cash",...W.map(()=>""),""]);r++;for(const e of order)co.eop[e]=row(e,fc.entities[e].eop,{tot:fc.entities[e].eop[n-1],tf:r0=>cn+r0,min:em,minN:n});
-      const okE=tie(fc.eop,order.map(e=>fc.entities[e].eop));if(okC&&r!==ge)throw new Error("layout");co.gE=row("EoP Cash",fc.eop,{bold:true,bg:XC.grand,grand:true,tot:fc.eop[n-1],tf:r0=>cn+r0,f:okC?L=>L+gb+"+"+L+tcR:okE?L=>sumL(L,order.map(e=>co.eop[e])):null});
-      if(okC&&okE)row("Check: entities less group (should be 0)",Z(n),{kid:true,tot:0,tf:r0=>cn+r0,f:L=>sumL(L,order.map(e=>co.eop[e]))+"-"+L+co.gE});
-      if(fc.entities.TUT||fc.entities.ILT){const ex=fc.eop.map((v,i)=>v-(fc.entities.TUT?fc.entities.TUT.eop[i]:0)-(fc.entities.ILT?fc.entities.ILT.eop[i]:0));row("Excl. TUT & ILT (Nexxus Sale)",ex,{bold:true,bg:XC.grey,tot:ex[n-1],tf:r0=>cn+r0,f:L=>L+co.gE+["TUT","ILT"].filter(e=>co.eop[e]).map(e=>"-"+L+co.eop[e]).join("")})}
+      if(r!==ge)throw new Error("layout");co.gE=row("EoP Cash",gEx,{bold:true,bg:XC.grand,grand:true,tot:gEx[n-1],tf:r0=>cn+r0,f:L=>L+gb+"+"+L+tcR});
+      {const chk=Z(n).map((_,i)=>order.reduce((a,e)=>a+(+fc.entities[e].eop[i]||0),0)-gEx[i]),bad=chk.some(x=>Math.abs(x)>=0.5);
+        const ck=row("Check: entities less group (should be 0)",chk,{kid:true,tot:chk[n-1],tf:r0=>cn+r0,f:L=>sumL(L,order.map(e=>co.eop[e]))+"-"+L+co.gE});
+        /* red when it is not 0 (conditional format, so it follows any change made in the Excel) */
+        ws.addConditionalFormatting({ref:`${c1}${ck}:${CL(3+n)}${ck}`,rules:[{type:"expression",formulae:[`ABS(${c1}${ck})>=0.5`],style:{font:{color:{argb:"FF"+XC.neg},bold:true}}}]});
+        if(bad){const c=ws.getCell(ck,4+n);c.value=`Not 0: the week's flows do not add up to the entities' closing cash (largest ${f0(Math.max(...chk.map(Math.abs)))}); see the Consol. FCF note`;c.font={italic:true,size:9,color:{argb:"FF"+XC.neg}}}}
+      if(fc.entities.TUT||fc.entities.ILT){const ex=gEx.map((v,i)=>v-(fc.entities.TUT?fc.entities.TUT.eop[i]:0)-(fc.entities.ILT?fc.entities.ILT.eop[i]:0));row("Excl. TUT & ILT (Nexxus Sale)",ex,{bold:true,bg:XC.grey,tot:ex[n-1],tf:r0=>cn+r0,f:L=>L+co.gE+["TUT","ILT"].filter(e=>co.eop[e]).map(e=>"-"+L+co.eop[e]).join("")})}
       if(pf)row("EoP Cash · previous forecast",pf.fc.eop,{kid:true,tot:pf.fc.eop[n-1],tf:r0=>cn+r0})}
     else{const gb=r,ge=r+1;
       co.gB=row("BoP Cash",fc.bop,{bold:true,bg:XC.grand,tot:fc.bop[0],tf:r0=>c1+r0,f:(L,i)=>i?CL(2+i)+ge:null});
-      co.gE=row("EoP Cash",fc.eop,{bold:true,bg:XC.grand,grand:true,tot:fc.eop[n-1],tf:r0=>cn+r0,f:okT?L=>L+gb+"+"+L+tcR:null})}
+      co.gE=row("EoP Cash",fc.eop,{bold:true,bg:XC.grand,grand:true,tot:fc.eop[n-1],tf:r0=>cn+r0,f:L=>L+gb+"+"+L+tcR})}
     /* links to the sheets written further down */
     later.push(()=>{const ce=RG.ce,oo=RG.oo,fu=RG.fu,CE=q("Cash by entity"),OO=q("One-offs & taxes"),FU=q("Funding");
       for(const e in co.efcf)if(ce&&ce.net[e])for(let i=0;i<n;i++)setF(ws,co.efcf[e],3+i,`${CE}${CL(3+i)}${ce.net[e]}-${CE}${CL(3+i)}${ce.ic[e]}`);
       for(const e in co.bop)if(ce&&ce.open[e])for(let i=0;i<n;i++){setF(ws,co.bop[e],3+i,`${CE}${CL(3+i)}${ce.open[e]}`);setF(ws,co.eop[e],3+i,`${CE}${CL(3+i)}${ce.close[e]}`)}
       if(oo&&oo.tax&&co.taxLine)for(let i=0;i<n;i++)setF(ws,co.taxLine,3+i,`${OO}${CL(4+i)}${oo.tax.tot}`);
-      if(oo&&oo.exc&&co.one&&co.oneLinked)for(let i=0;i<n;i++)setF(ws,co.one,3+i,`${OO}${CL(4+i)}${oo.exc.tot}`);
-      if(fu){for(let i=0;i<n;i++)setF(ws,co.fundT,3+i,`${FU}${CL(4+i)}${fu.tot}`);
-        for(const e in co.fund)for(let i=0;i<n;i++)setF(ws,co.fund[e],3+i,`SUMIF(${FU}$C$${fu.a}:$C$${fu.b},"${e}",${FU}${CL(4+i)}$${fu.a}:${CL(4+i)}$${fu.b})`)}
+      /* financing items (refinancing, Shopify loan): their rows add up the item rows of the One-offs & taxes / Funding sheets; One-offs and Funding take them out (15 Dec, A-006) */
+      const itRow=x=>x.src==="fund"?RG.fuRow:RG.ooRow,itSh=x=>x.src==="fund"?FU:OO,itF=(x,ids,i)=>{const m=itRow(x)||{};const rs=ids.filter(id=>m[id]);return rs.length?rs.map(id=>`${itSh(x)}${CL(4+i)}${m[id]}`).join("+"):null};
+      for(const x of co.finIt||[]){const its=x.its||[];for(let i=0;i<n;i++){const f=itF(x,its,i);if(f)setF(ws,x.r,3+i,f)}
+        for(const k of x.kids||[]){const ids=its.filter(id=>{const it=St.items.find(y=>y.id===id);return it&&it.e===k.e});for(let i=0;i<n;i++){const f=itF(x,ids,i);if(f)setF(ws,k.r,3+i,f)}}}
+      const minus=(src,L)=>(co.finIt||[]).filter(x=>x.src===src).map(x=>"-"+L+x.r).join("");
+      if(oo&&oo.exc&&co.one&&co.oneLinked)for(let i=0;i<n;i++)setF(ws,co.one,3+i,`${OO}${CL(4+i)}${oo.exc.tot}${minus("one",CL(3+i))}`);
+      if(fu){for(let i=0;i<n;i++)setF(ws,co.fundT,3+i,`${FU}${CL(4+i)}${fu.tot}${minus("fund",CL(3+i))}`);
+        for(const e in co.fund)for(let i=0;i<n;i++){const sk=(co.finIt||[]).filter(x=>x.src==="fund").flatMap(x=>(x.kids||[]).filter(k=>k.e===e).map(k=>"-"+CL(3+i)+k.r)).join("");setF(ws,co.fund[e],3+i,`SUMIF(${FU}$C$${fu.a}:$C$${fu.b},"${e}",${FU}${CL(4+i)}$${fu.a}:${CL(4+i)}$${fu.b})${sk}`)}}
       const tm=RG.tm,TM=q("Timing");if(tm&&co.tim){const SLx=Object.fromEntries(TIM_SEC.map(x=>[x[0],x[1].replace(/,/g,"")]));for(const t of co.tim)for(let i=0;i<n;i++){const TL=CL(9+i);setF(ws,t.r,3+i,`SUMIFS(${TM}${TL}$${tm.a}:${TL}$${tm.b},${TM}$D$${tm.a}:$D$${tm.b},"${SLx[t.sec]}"${t.e?`,${TM}$C$${tm.a}:$C$${tm.b},"${t.e}"`:""})`)}}})}
 
   /* 3 · Cash by entity: opening + flows = closing, week by week; one-offs and funding are read from their own sheets */
@@ -3216,15 +3335,20 @@ async function boardXLSX(){
     for(let j=1;j<n7-1;j++){const cc=ws.getCell(rowOf.start,c7+j);cc.value={formula:`${CL(c7+j-1)}${rowOf.end}`,result:Math.round(R.L[0].v27[j]*1000)/1000}}
     /* 2027 by entity, below */
     {const E=ebEnt(doc,X),nc=E.cols.length;r+=2;const ws2=ws;ws2.getCell(r,2).value="EBITDA to cash 2027 by entity";ws2.getCell(r,2).font={bold:true,size:12};r++;
-      head(ws2,r,2,["FY2027 · USD'000",...E.cols]);r++;const rr={};const fl=[];let kid0=null;
-      for(const x of E.rows){const vals=x.v.map((v,j)=>j===nc-1?FX(`SUM(${CL(3)}${r}:${CL(1+nc)}${r})`,v):v);
+      head(ws2,r,2,["FY2027 · USD'000",...E.cols]);r++;const rr={};const fl=[];let kid0=null,par=null;
+      /* 15 Dec: expected = budget + FX + cuts, unexplained = this case − expected (red over ±EB_UNX), working capital = sum of its kids, completeness = reported − calc */
+      const closeKids=()=>{if(kid0!==null&&par==="nwc")for(let j=0;j<nc-1;j++){const cc=ws2.getCell(rr.nwc,3+j);cc.value={formula:`SUM(${CL(3+j)}${kid0}:${CL(3+j)}${r-1})`,result:Math.round((E.rows.find(z=>z.k==="nwc").v[j])*1000)/1000}}kid0=null};
+      for(const x of E.rows){const vals=x.v.map((v,j)=>j===nc-1&&v!==null?FX(`SUM(${CL(3)}${r}:${CL(1+nc)}${r})`,v):v);
         if(x.k==="calc"){for(let j=0;j<nc;j++)vals[j]=FX(`${CL(3+j)}${rr.start}+`+fl.map(h=>CL(3+j)+h).join("+"),x.v[j])}
-        if(x.k==="un"){for(let j=0;j<nc;j++)vals[j]=FX(`${CL(3+j)}${rr.end}-${CL(3+j)}${rr.calc}`,x.v[j])}
-        if(x.k==="ebc"){for(let j=0;j<nc;j++)vals[j]=FX(`${CL(3+j)}${rr.eb0}+${CL(3+j)}${rr.sv}+${CL(3+j)}${rr.cv}`,x.v[j])}
+        if(x.k==="chk"){for(let j=0;j<nc;j++)vals[j]=FX(`${CL(3+j)}${rr.end}-${CL(3+j)}${rr.calc}`,x.v[j])}
+        if(x.k==="exp"){for(let j=0;j<nc-1;j++)if(x.v[j]!==null)vals[j]=FX(`${CL(3+j)}${rr.eb0}+${CL(3+j)}${rr.fx}+${CL(3+j)}${rr.cut}`,x.v[j])}
+        if(x.k==="unx"){for(let j=0;j<nc-1;j++)if(x.v[j]!==null)vals[j]=FX(`${CL(3+j)}${rr.ebc}-${CL(3+j)}${rr.exp}`,x.v[j])}
         if(x.kid){put(ws2,r,2,x.t,vals,{kid:true});ws2.getRow(r).outlineLevel=1;if(kid0===null)kid0=r;r++;continue}
-        if(kid0!==null){for(let j=0;j<nc-1;j++){const cc=ws2.getCell(rr.nwc,3+j);cc.value={formula:`SUM(${CL(3+j)}${kid0}:${CL(3+j)}${r-1})`,result:Math.round((E.rows.find(z=>z.k==="nwc").v[j])*1000)/1000}}kid0=null}
-        put(ws2,r,2,x.t,vals,{bold:!!(x.b||x.k==="nwc"||x.k==="ebc"),bg:x.g?XC.grand:x.b?XC.grey:undefined});
-        rr[x.k]=r;if(!["start","calc","end","un","ebc"].includes(x.k))fl.push(r);r++}}
+        closeKids();
+        put(ws2,r,2,x.t,vals,{bold:!!(x.b||x.k==="nwc"),bg:x.g?XC.grand:x.b?XC.grey:undefined});
+        if(x.flag)for(let j=0;j<nc-1;j++){const v=x.v[j];if(v!==null&&Math.abs(v)>EB_UNX){const cc=ws2.getCell(r,3+j);cc.font={bold:true,color:{argb:"FF"+XC.neg}};cc.fill=fill(XC.negF)}}
+        rr[x.k]=r;par=x.k;if(["ebc","nwc","ct","exc","nx","fin","int","fund","ic"].includes(x.k))fl.push(r);r++}
+      closeKids()}
     /* Joanna 11 Dec: stock and purchases by month (2026 NetSuite, 2027 this case); stock 2027 = previous + purchases - cost of sales (formulas) */
     {const D=stkData(doc,X),nL=D.labels.length,n=D.n26;r+=2;ws.getCell(r,2).value="Stock and purchases · 2026 actual, 2027 "+scName()+" · USD'000";ws.getCell(r,2).font={bold:true,size:12};r++;
       head(ws,r,2,["USD'000",...D.labels]);r++;
@@ -3232,7 +3356,7 @@ async function boardXLSX(){
       for(const [t,e] of sets){if(!e){gRow=r;r+=4;continue}const z=D.ent[e];const r0=r;
         put(ws,r,2,t+" · purchases",z.purch.map(v=>r3(v)),{});gr.p.push(r);r++;
         put(ws,r,2,t+" · cost of sales",z.cogs.map(v=>r3(v)),{});gr.c.push(r);r++;
-        put(ws,r,2,t+" · stock at month end",z.stock.map((v,j)=>j<n?r3(v):FX(j===n?`MAX(0,${CL(2+j)}${r}+${CL(3+j)}${r0}-${CL(3+j)}${r0+1})`:`MAX(0,${CL(2+j)}${r}+${CL(3+j)}${r0}-${CL(3+j)}${r0+1})`,v)),{bold:true});gr.s.push(r);
+        put(ws,r,2,t+" · stock at month end",z.stock.map((v,j)=>j<n?r3(v):FX(`${CL(2+j)}${r}+${CL(3+j)}${r0}-${CL(3+j)}${r0+1}`,v)),{bold:true});/* 15 Dec: no MAX(0,…): negative stock shows */gr.s.push(r);
         const sold=["ONC","KGP","BOB"].includes(e)&&St.scen!=="nosale"&&!nxOffNow();if(sold){for(let j=n;j<nL;j++){const c=ws.getCell(r,3+j);const v=z.stock[j];if(Math.abs(v)<1e-9)c.value=0;else if(c.value&&c.value.formula){}}}
         r++;r++}
       put(ws,gRow,2,"Group · purchases",D.grp.purch.map((v,j)=>FX(sumL(CL(3+j),gr.p),v)),{});put(ws,gRow+1,2,"Group · cost of sales",D.grp.cogs.map((v,j)=>FX(sumL(CL(3+j),gr.c),v)),{});put(ws,gRow+2,2,"Group · stock at month end",D.grp.stock.map((v,j)=>FX(sumL(CL(3+j),gr.s),v)),{bold:true});
@@ -3643,7 +3767,7 @@ $("app").addEventListener("click",e=>{
   const npa=e.target.closest("[data-nxpadd]");if(npa&&editable(doc)){const t=nxRead(doc);const lw=t.pays.length?t.pays[t.pays.length-1].w:doc.weeks[0];t.pays.push({amt:0,w:doc.weeks.includes(wkAdd(lw,1))?wkAdd(lw,1):lw});St.nxDraft={doc:doc.id,t};render();return}
   const npd=e.target.closest("[data-nxpdel]");if(npd&&editable(doc)){const t=nxRead(doc);t.pays.splice(+npd.dataset.nxpdel,1);St.nxDraft={doc:doc.id,t};render();return}
   if(e.target.closest("[data-nxundo]")){St.nxDraft=null;render();return}
-  const nxa=e.target.closest("[data-nxapply]");if(nxa&&editable(doc)){const t=nxRead(doc),S=nxSchedule(t);
+  const nxa=e.target.closest("[data-nxapply]");if(nxa&&editable(doc)){{const st=nxStored(doc);if(!st.ok){status("err","Apply blocked: "+st.why);return}}const t=nxRead(doc),S=nxSchedule(t);
     const shOk=Object.values(t.shares||{}).reduce((a,x)=>a+(+x||0),0)>0.99,bad=t.pays.some(x=>+x.amt<0)||t.inst.amt<0;
     if(!(t.total>0)||bad||S.hb<-0.5||!(t.inst.n>=1)||t.inst.n>52||!(t.inst.every>=1)||!shOk){status("err",!shOk?"No proceeds items to split by entity":S.hb<-0.5?"The payments add up to more than the total consideration":"Check the deal terms: amounts ≥ 0, 1–52 instalments, every ≥ 1 week");return}
     (async()=>{const L=nxItems(doc,t);for(const it of L){const o=St.items.find(x=>x.id===it.id);await saveItem({...(o||{}),...it})}for(const id of L.extra)await delItem(id);St.nxDraft=null;render();status("ok","Deal terms applied · cashflow recalculated")})().catch(()=>{St.nxDraft={doc:doc.id,t};render();status("err","Some deal items could not be saved: press Apply again")});return}
@@ -3698,17 +3822,7 @@ function editing(){const a=document.activeElement;return (a&&a.matches&&a.matche
 function valid(d){return d&&typeof d.weekStart==="string"&&Array.isArray(d.weeks)&&d.forecast&&Array.isArray(d.forecast.sections)&&Array.isArray(d.forecast.eop)}
 function validItem(d){return d&&typeof d.week==="string"&&["exc","tax","adj","ic","upl","fund","tim","memo"].includes(d.kind)&&d.pay&&typeof d.pay==="object"}
 let rq=0;function rerender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(St.weeks.length&&!editing())keepScroll(render)})}
-/* ---------- one-off loader (WK51, 14 Dec 2026): writes the prepared week docs from load_w51.json once, weeks doc last ---------- */
-async function loadPack(db,file){
-  file=file||"load_w51.json";let ops=null;try{const r=await fetch(file,{cache:"no-store"});if(!r.ok)return;ops=await r.json()}catch(_){return}
-  if(!Array.isArray(ops)||!ops.length)return;
-  const wait=ms=>new Promise(r=>setTimeout(r,ms));let n=0,bad=[];
-  for(const o of ops){const [c,...rest]=o.path.split("/");const id=rest.join("/");let ok=false;
-    for(let t=0;t<4&&!ok;t++){try{await db.collection(c).doc(id).set(o.data);ok=true}catch(e){await wait(800*(t+1))}}
-    if(!ok)bad.push(o.path);n++;if(n%10===0||n===ops.length)status("busy","Loading WK51 "+n+"/"+ops.length+"…")}
-  status(bad.length?"err":"ok",bad.length?("WK51 loaded with "+bad.length+" errors"):"WK51 loaded");
-  if(bad.length)console.log("WK51 load errors",bad);
-}
+/* 15 Dec (A-016, Joanna OK 4.1): the one-off WK51 pack loaders (loadPack, load_w51*.json, ld4…ld24) are removed: every pack is already in the live db, and they wrote to it whenever a writer opened the page */
 async function boot(){
   const cl=window.claude;
   const fail=t=>{status("err","No connection to the data");$("app").innerHTML=`<div class="empty"><b>The data cannot be read here</b><span>${esc(t)}</span></div>`};
@@ -3718,22 +3832,6 @@ async function boot(){
   let db=null;try{db=await cl.use("db")}catch(_){}
   if(!db)return fail("Sign in to claude.ai to see the cashflow.");
   St.db=db;
-  const ld5=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr5&&St.items.find(y=>y.id==="adj-13w-ilt-nspo-w51")&&!St.items.find(y=>y.id==="adj-13w-missingpo-smo-w51")){St.__ldr5=1;loadPack(db,"load_w51e.json")}};
-  const ld6=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr6&&St.items.find(y=>y.id==="adj-13w-missingpo-smo-w51")&&!St.items.find(y=>y.id==="adj-q2amz-onc-pos-w51")){St.__ldr6=1;loadPack(db,"load_w51f.json")}};
-  const ld7=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr7&&St.items.find(y=>y.id==="adj-q2amz-onc-pos-w51")&&!St.items.find(y=>y.id==="adj-h2restock-bob-w51")){St.__ldr7=1;loadPack(db,"load_w51g.json")}};
-  const ld8=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr8&&St.items.find(y=>y.id==="adj-h2restock-bob-w51")&&!St.items.find(y=>y.id==="adj-int-tut-hsbc-down-w51")){St.__ldr8=1;loadPack(db,"load_w51h.json")}};
-  const ld9=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr9&&St.items.find(y=>y.id==="adj-int-tut-hsbc-down-w51")&&!St.items.find(y=>y.id==="adj-h2top20-bob-fxpc-w51")){St.__ldr9=1;loadPack(db,"load_w51i.json")}};
-  const ld10=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr10&&St.items.find(y=>y.id==="adj-h2top20-bob-fxpc-w51")&&!St.items.find(y=>y.id==="adj-pc3cal-onc-cobros-w51")){St.__ldr10=1;loadPack(db,"load_w51j.json")}};
-  const ld11=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr11&&St.items.find(y=>y.id==="adj-pc3cal-onc-cobros-w51")&&!St.items.find(y=>y.id==="adj-t20cov-onc-pos-w51")){St.__ldr11=1;loadPack(db,"load_w51k.json")}};
-  const ld12=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr12&&St.items.find(y=>y.id==="adj-t20cov-onc-pos-w51")&&!(St.items.find(y=>y.id==="adj-t20cov-onc-fxpc-w51")||{}).note?.includes("each repaid 12 weeks later")){St.__ldr12=1;loadPack(db,"load_w51l.json")}};
-  const ld24=()=>{const q=St.items.find(y=>y.id==="adj-herdn-onc-cobros-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr24&&q&&!/v3 file/.test(q.note||"")){St.__ldr24=1;loadPack(db,"load_w51x.json")}};
-  const ld23=()=>{const q=St.items.find(y=>y.id==="adj-dn27-htl-amzteam5-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr23&&q&&(q.split||[]).some(x=>x.v&&Object.keys(x.v).length)){St.__ldr23=1;loadPack(db,"load_w51w.json")}};
-  const ld22=()=>{const a=St.items.find(y=>y.id==="adj-13w-tut-ydup-w51");const q=St.items.find(y=>y.id==="adj-dn27-tut-poslag-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr22&&a&&!q){St.__ldr22=1;loadPack(db,"load_w51v.json")}};
-  const ld21=()=>{const a=St.items.find(y=>y.id==="adj-tut-nspo-w51");const q=St.items.find(y=>y.id==="adj-13w-tut-ydup-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr21&&a&&!q){St.__ldr21=1;loadPack(db,"load_w51u.json")}};const ld20=()=>{const q=St.items.find(y=>y.id==="adj-dn27-htl-amzteam5-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr20&&q&&q.pay&&Object.keys(q.pay).length){St.__ldr20=1;loadPack(db,"load_w51t.json")}};
-  const ld19=()=>{const q=St.items.find(y=>y.id==="fund-shopify-ilt-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr19&&q&&!q.shp){St.__ldr19=1;loadPack(db,"load_w51s.json")}};
-  const ld18=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr18&&!St.items.find(y=>y.id==="adj-tut-fulbud-base-w51")&&St.items.find(y=>y.id==="adj-ilt-mondfrt-nodown-w51")){St.__ldr18=1;loadPack(db,"load_w51r.json")}};
-  const ld17=()=>{const q=St.items.find(y=>y.id==="adj-herdn-onc-log-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr17&&q&&Array.isArray(q.split)&&q.split.some(z=>z.el==="AMZPR001 AMZ Prep")&&St.items.find(y=>y.id==="adj-ilt-mondfrt-nodown-w51")){St.__ldr17=1;loadPack(db,"load_w51q.json")}};const ld16=()=>{const q=St.items.find(y=>y.id==="adj-dn27-htl-amzteam5-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr16&&q&&q.pay&&(+q.pay["2027-01-18"]>-50)&&St.items.find(y=>y.id==="adj-ilt-mondfrt-nodown-w51")){St.__ldr16=1;loadPack(db,"load_w51p.json")}};const ld15=()=>{const q=St.items.find(y=>y.id==="adj-ilt-mondfrt-nodown-w51");if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr15&&q&&q.pay&&("2027-01-04" in q.pay)){St.__ldr15=1;loadPack(db,"load_w51o.json")}};const ld14=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr14&&St.items.find(y=>y.id==="adj-hsbc1m-tut-base-w51")&&!St.items.find(y=>y.id==="adj-ilt-mondfrt-nodown-w51")){St.__ldr14=1;loadPack(db,"load_w51n.json")}};const ld13=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr13&&St.items.find(y=>y.id==="adj-t20cov-onc-pos-w51")&&!St.items.find(y=>y.id==="adj-hsbc1m-tut-base-w51")){St.__ldr13=1;loadPack(db,"load_w51m.json")}};
-  const ld4=()=>{if(St.__itOK&&St.__wkOK&&St.canWrite!==false&&!St.__ldr4&&St.weeks.find(w=>w.id==="2026-12-14")&&!St.items.find(y=>y.id==="adj-13w-ilt-nspo-w51")){St.__ldr4=1;loadPack(db,"load_w51d.json")}};
   const timer=setTimeout(()=>{if(!St.weeks.length)status("err","The data is taking a while")},10000);
   db.collection("weeks").onSnapshot(snap=>{
     const ws=[];for(const d of snap.docs){const x=d.data();if(valid(x))ws.push(Object.assign({id:d.id},x))}
@@ -3741,11 +3839,9 @@ async function boot(){
     if(!snap.metadata.fromCache){clearTimeout(timer);status(St.canWrite===false?"":"ok",St.canWrite===false?"Read only":"Up to date")}
     if(!St.cur){const h=decodeURIComponent(location.hash.slice(1));if(ws.find(w=>w.id===h))St.cur=h}
     if(!editing())render();
-    if(!snap.metadata.fromCache&&St.canWrite!==false&&!St.__ldr&&!ws.find(w=>w.id==="2026-12-14")){St.__ldr=1;loadPack(db)}
-    if(!snap.metadata.fromCache){St.__wkOK=1;ld4();ld5();ld6();ld7();ld8();ld9();ld10();ld11();ld12();ld13();ld14();ld15();ld16();ld17();ld18();ld19();ld20();ld21();ld22();ld23();ld24()}
-    {const w51=ws.find(w=>w.id==="2026-12-14");if(!snap.metadata.fromCache&&St.canWrite!==false&&!St.__ldr2&&w51&&w51.loadTag!=="w51c"){St.__ldr2=1;loadPack(db,"load_w51c.json")}}
+    if(!snap.metadata.fromCache)St.__wkOK=1;
   },()=>{clearTimeout(timer);status("err","Could not read the weeks")});
-  db.collection("items").onSnapshot(snap=>{const a=[];for(const d of snap.docs){const x=d.data();if(validItem(x))a.push(Object.assign({},x,{id:d.id}))}St.items=a;rerender();if(!snap.metadata.fromCache){St.__itOK=1;ld4();ld5();ld6();ld7();ld8();ld9();ld10();ld11();ld12();ld13();ld14();ld15();ld16();ld17();ld18();ld19();ld20();ld21();ld22();ld23();ld24()}},()=>{});
+  db.collection("items").onSnapshot(snap=>{const a=[];for(const d of snap.docs){const x=d.data();if(validItem(x))a.push(Object.assign({},x,{id:d.id}))}St.items=a;rerender();if(!snap.metadata.fromCache)St.__itOK=1},()=>{});
   db.collection("entdetail").onSnapshot(snap=>{const m={};for(const d of snap.docs){const x=d.data();if(x&&x.entities)m[d.id]=x}St.entdetail=m;rerender()},()=>{});
   db.collection("src").onSnapshot(snap=>{const m={};for(const d of snap.docs){const x=d.data();if(x&&(x.sale||x.nosale))m[d.id]=x}St.srcDocs=m;rerender()},()=>{});
   db.collection("scen").onSnapshot(snap=>{const m={};for(const d of snap.docs){const x=d.data();if(x&&x.fc)m[d.id]=Object.assign({},x,{__v:Date.now()})}St.scenDocs=m;rerender()},()=>{});
