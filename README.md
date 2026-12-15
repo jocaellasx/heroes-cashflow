@@ -13,3 +13,7 @@ Plan:
 2. Rules: rewrite each stacked adjustment pack as one rule function rebuilt from inputs every week.
 3. Tests before any publish: no double counting, cash vs budget EBITDA bridge, first 13 weeks = placed POs, minimums, sweeps.
 4. Generate dashboard data + board Excel from the same run.
+
+## Run
+cd /tmp/stk/sc && OUT=<dir> NODE_PATH=$(npm root -g) node engine/run_cases.js data/wk51_live_db engine/page_with_hooks.html
+Baseline (baseline/wk51_v189) Dec27 group: Base off 11,973 / Up off 12,662 / Base on 10,209 / Up on 9,820 / Down 8,258 = live dashboard v189.
