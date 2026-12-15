@@ -1,0 +1,12 @@
+{
+  "cat": "Other",
+  "e": "TUT",
+  "id": "exc-12",
+  "kind": "exc",
+  "label": "Performance Bonus TUT",
+  "pay": {
+    "2027-02-22": -177
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

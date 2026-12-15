@@ -1,0 +1,12 @@
+{
+  "cat": "CH Fees",
+  "e": "HTL",
+  "id": "exc-04",
+  "kind": "exc",
+  "label": "Crayhill MSA re-charge 2026 Acc.",
+  "pay": {
+    "2026-12-28": -535
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

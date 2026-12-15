@@ -1,0 +1,42 @@
+{
+  "ccy": "GBP",
+  "e": "TUT",
+  "fx": 1.31015,
+  "id": "adj-tut-paye-deel-26",
+  "kind": "adj",
+  "label": "Tutti Bambini · PAYE to GBP 42k and Deel to GBP 13k a month",
+  "lcpay": {
+    "2026-12-07": -13,
+    "2026-12-28": -5,
+    "2027-01-11": -13,
+    "2027-01-25": -5,
+    "2027-02-08": -13,
+    "2027-02-22": -5,
+    "2027-03-08": -13,
+    "2027-03-29": -5,
+    "2027-04-12": -13,
+    "2027-04-26": -5,
+    "2027-05-10": -13,
+    "2027-05-24": -5,
+    "2027-06-07": -13
+  },
+  "line": "payroll",
+  "note": "Joanna, 2 Dec: Sep–Oct bank statements show HMRC PAYE about GBP 41–43k mid-month (forecast 29k) and Deel GBP 13k a month (forecast 8k). PAYE +13k in the existing PAYE weeks; Deel +5k in the contractor weeks (Feb, missing in the forecast, put on 22 Feb).",
+  "pay": {
+    "2026-12-07": -17.032,
+    "2026-12-28": -6.551,
+    "2027-01-11": -17.032,
+    "2027-01-25": -6.551,
+    "2027-02-08": -17.032,
+    "2027-02-22": -6.551,
+    "2027-03-08": -17.032,
+    "2027-03-29": -6.551,
+    "2027-04-12": -17.032,
+    "2027-04-26": -6.551,
+    "2027-05-10": -17.032,
+    "2027-05-24": -6.551,
+    "2027-06-07": -17.032
+  },
+  "sec": "opex",
+  "week": "2026-11-30"
+}

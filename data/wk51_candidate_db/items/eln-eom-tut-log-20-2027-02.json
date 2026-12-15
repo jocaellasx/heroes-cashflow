@@ -1,0 +1,23 @@
+{
+  "by": "Claude",
+  "ccy": "USD",
+  "e": "TUT",
+  "eline": {
+    "cat": "log",
+    "idx": 20,
+    "label": "3PL Handling & Storage"
+  },
+  "fx": 1,
+  "id": "eln-eom-tut-log-20-2027-02",
+  "kind": "adj",
+  "label": "3PL Handling & Storage · TUT (typed, week of 2027-02-22)",
+  "lc": -1.95,
+  "line": "eadj",
+  "mode": "man",
+  "note": "Formula fix: monthly payment on day 30/31 never fell in 2027-02 (the model's EOMONTH+day skips short months). Paid on the last day of the month.",
+  "pay": {},
+  "sec": "log",
+  "val": -1.95,
+  "w": "2027-02-22",
+  "week": "2026-12-07"
+}

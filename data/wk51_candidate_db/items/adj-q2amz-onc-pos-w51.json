@@ -1,0 +1,68 @@
+{
+ "id": "adj-q2amz-onc-pos-w51",
+ "week": "2026-12-14",
+ "kind": "adj",
+ "by": "Claude",
+ "e": "ONC",
+ "sec": "pos",
+ "ccy": "USD",
+ "fx": 1,
+ "scen": "nosale",
+ "hscen": "down",
+ "line": "q2amz",
+ "nline": "Amazon Q2 2027",
+ "label": "ONC \u00b7 Apr\u2013Jun 2027 New POs only for the top 20 SKUs (35% of POs)",
+ "split": [
+  {
+   "el": "New POs - Balance",
+   "oc": 0,
+   "cl": "new-pos-balance",
+   "v": {
+    "2027-04-05": 121.703,
+    "2027-04-12": 3.013,
+    "2027-04-26": 146.648,
+    "2027-05-03": 72.69,
+    "2027-05-10": 2.648,
+    "2027-05-17": 2.648,
+    "2027-05-24": 2.625,
+    "2027-05-31": 92.03,
+    "2027-06-07": 43.399,
+    "2027-06-14": 3.392,
+    "2027-06-21": 5.374,
+    "2027-06-28": 94.365
+   }
+  },
+  {
+   "el": "New POs - Freight & Duty",
+   "oc": 0,
+   "cl": "new-pos-freight-duty",
+   "v": {
+    "2027-04-26": 54.706,
+    "2027-05-03": 5.733,
+    "2027-05-10": 5.733,
+    "2027-05-17": 5.733,
+    "2027-05-24": 34.978,
+    "2027-05-31": 5.733,
+    "2027-06-07": 5.733,
+    "2027-06-14": 5.733,
+    "2027-06-21": 5.733,
+    "2027-06-28": 34.978
+   }
+  }
+ ],
+ "pay": {
+  "2027-04-05": 121.703,
+  "2027-04-12": 3.013,
+  "2027-04-26": 201.354,
+  "2027-05-03": 78.423,
+  "2027-05-10": 8.381,
+  "2027-05-17": 8.381,
+  "2027-05-24": 37.603,
+  "2027-05-31": 97.763,
+  "2027-06-07": 49.132,
+  "2027-06-14": 9.125,
+  "2027-06-21": 11.107,
+  "2027-06-28": 129.343
+ },
+ "note": "Joanna 14 Dec ('comprando menos'; 11 Dec top 20 SKUs = 35% of ONC POs): New POs (balance + freight & duty) in Apr\u2013Jun 2027 cut to the top 20 SKUs share. Flexport (FXPC) drawdowns in Apr\u2013Jun cut by the same share, repaid 12 weeks later. Applies in Downside and in Base/Upside with Nexxus off."
+}

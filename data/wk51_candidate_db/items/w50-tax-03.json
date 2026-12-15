@@ -1,0 +1,1 @@
+{"cat": "Impuestos", "e": "TUT", "id": "w50-tax-03", "kind": "tax", "label": "Tutti Q1 VAT 2027 (removed 10 Dec: replaced by the 12 monthly TUT VAT payments)", "paid": true, "pay": {}, "week": "2026-12-07", "disabled": {"pay": {"2027-02-01": -519.64}}}

@@ -1,0 +1,15 @@
+{
+  "amt": 65.3,
+  "e": "KGP",
+  "fcw": "2026-12-28",
+  "id": "tim-w50-kgp-vat",
+  "kind": "tim",
+  "label": "KGP HMRC VAT refund received 3 Dec",
+  "note": "78k received vs 13k forecast, so 65k came early. WK50 has KGP TAX +504k on 28 Dec: if the 65k is part of it, take it out there.",
+  "pay": {},
+  "sec": "tax",
+  "src": "recon WK49",
+  "type": "early",
+  "w": "",
+  "week": "2026-12-07"
+}

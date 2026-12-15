@@ -1,0 +1,17 @@
+{
+  "ccy": "USD",
+  "e": "KGP",
+  "from": "KGP",
+  "fx": 1,
+  "id": "ic-swk-kgp-2027-01-04",
+  "kind": "ic",
+  "label": "KG Physio → HTL weekly sweep, USD 90k",
+  "lc": 90,
+  "note": "Weekly sweep (Joanna 7 Dec): keeps 200k plus the next 4 weeks of payments, and never less than what it still has to pay to June; replaces the month-end sweeps",
+  "pay": {
+    "2027-01-04": 90
+  },
+  "src": "swk",
+  "to": "HTL",
+  "week": "2026-12-07"
+}
