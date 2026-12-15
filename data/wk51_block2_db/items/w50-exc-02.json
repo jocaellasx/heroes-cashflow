@@ -1,0 +1,11 @@
+{
+  "cat": "Hedge Unwind",
+  "e": "HTL",
+  "id": "w50-exc-02",
+  "kind": "exc",
+  "label": "Hedge Unwind \u00b7 payment",
+  "pay": {
+    "2026-12-14": -4545
+  },
+  "week": "2026-12-07"
+}

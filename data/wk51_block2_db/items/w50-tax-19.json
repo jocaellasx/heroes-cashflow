@@ -1,0 +1,16 @@
+{
+ "by": "Claude",
+ "cat": "Impuestos",
+ "e": "SMO",
+ "id": "w50-tax-19",
+ "kind": "tax",
+ "label": "SMO US corporate income tax 2027 \u00b7 NOT APPLIED (Joanna 9 Dec: keep only one SMO tax, w50-tax-20)",
+ "paid": true,
+ "pay": {},
+ "week": "2026-12-07",
+ "disabled": {
+  "pay": {
+   "2027-04-12": -100
+  }
+ }
+}

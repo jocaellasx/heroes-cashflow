@@ -1,0 +1,12 @@
+{
+  "cat": "Nexxus proceeds",
+  "e": "BOB",
+  "id": "exc-25",
+  "kind": "exc",
+  "label": "First payment, United States - Boba",
+  "pay": {
+    "2027-01-18": 1366.08
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

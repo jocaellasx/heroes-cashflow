@@ -1,0 +1,18 @@
+{
+  "ccy": "USD",
+  "e": "HTL",
+  "from": "HTL",
+  "fx": 1,
+  "id": "ic-mxd1ozauwvhv",
+  "kind": "ic",
+  "label": "Forecast sweep removed: Snuggle Me (HUS) → HTL, week of 28 Dec 2026",
+  "lc": 724.58,
+  "note": "Reverses the month-end sweep in the forecast",
+  "ovr": "sw|SMO|HTL|2026-12-28",
+  "pay": {
+    "2026-12-28": 724.58
+  },
+  "to": "SMO",
+  "updatedAt": 1796634332598,
+  "week": "2026-12-07"
+}

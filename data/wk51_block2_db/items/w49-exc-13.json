@@ -1,0 +1,13 @@
+{
+  "cat": "Other",
+  "e": "ILT",
+  "id": "w49-exc-13",
+  "kind": "exc",
+  "label": "Performance Bonus ILT",
+  "note": "",
+  "pay": {
+    "2027-02-22": -30
+  },
+  "updatedAt": 1796218803682,
+  "week": "2026-11-30"
+}

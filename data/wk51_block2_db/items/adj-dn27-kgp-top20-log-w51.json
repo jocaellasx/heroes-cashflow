@@ -1,0 +1,118 @@
+{
+ "id": "adj-dn27-kgp-top20-log-w51",
+ "week": "2026-12-14",
+ "kind": "adj",
+ "by": "Claude",
+ "e": "KGP",
+ "sec": "log",
+ "ccy": "USD",
+ "fx": 1,
+ "scen": "nosale",
+ "hscen": "down",
+ "line": "top20",
+ "nline": "Top 20 SKUs only from Q2 (Downside)",
+ "label": "KG Physio \u00b7 Downside: only top 20 SKUs re-bought from Q2 2027 (logistics) (replaced 15 Dec: Q2 sells all SKUs from stock, H2 top 20 SKUs in adj-h2top20)",
+ "split": [],
+ "pay": {},
+ "note": "Joanna 11 Dec ('mete el cambio aunque no tenga impacto, para usar esa assumption'): Downside only. From April 2027 only the top 20 own-brand SKUs (Final Forecast 2027 at cost) are re-bought; other SKUs sell their own stock until it runs out. Collections, marketing and logistics scale monthly with volume sold vs forecast \u221225% (SKU by SKU); purchases = what the tail SKUs would have needed (\u221225%, 4 months' cover), removed pro rata from New POs balance and F&D May\u2013Dec. Workbook outputs/crayhill/Downside_top20_SKUs_impact.xlsx.",
+ "carriedFrom": "adj-dn27-kgp-top20-log-w50",
+ "disabled": {
+  "t20": {
+   "pay": {
+    "2027-04-05": 0.08,
+    "2027-04-19": 0.22,
+    "2027-04-26": 0.18,
+    "2027-05-10": 0.15,
+    "2027-05-17": 0.41,
+    "2027-05-24": 0.32,
+    "2027-06-07": 0.17,
+    "2027-06-21": 0.48,
+    "2027-06-28": 0.37,
+    "2027-07-05": 0.26,
+    "2027-07-19": 0.73,
+    "2027-07-26": 0.56,
+    "2027-08-09": 0.34,
+    "2027-08-16": 0.96,
+    "2027-08-30": 0.74,
+    "2027-09-06": 0.38,
+    "2027-09-20": 1.07,
+    "2027-09-27": 0.82,
+    "2027-10-04": 0.4,
+    "2027-10-18": 1.13,
+    "2027-10-25": 0.87,
+    "2027-11-08": 0.46,
+    "2027-11-15": 1.27,
+    "2027-11-29": 0.97,
+    "2027-12-06": 0.42,
+    "2027-12-20": 1.17,
+    "2027-12-27": 0.9
+   },
+   "split": [
+    {
+     "el": "AMZPR001 AMZ Prep",
+     "oc": 0,
+     "cl": "logistics",
+     "v": {
+      "2027-04-19": 0.22,
+      "2027-05-17": 0.41,
+      "2027-06-21": 0.48,
+      "2027-07-19": 0.73,
+      "2027-08-16": 0.96,
+      "2027-09-20": 1.07,
+      "2027-10-18": 1.13,
+      "2027-11-15": 1.27,
+      "2027-12-20": 1.17
+     }
+    },
+    {
+     "el": "JRWIR001 J+R Wirths Logistik GmbH & Co KG",
+     "oc": 0,
+     "cl": "logistics",
+     "v": {
+      "2027-04-26": 0.14,
+      "2027-05-24": 0.25,
+      "2027-06-28": 0.29,
+      "2027-07-26": 0.44,
+      "2027-08-30": 0.59,
+      "2027-09-27": 0.65,
+      "2027-10-25": 0.69,
+      "2027-11-29": 0.77,
+      "2027-12-27": 0.71
+     }
+    },
+    {
+     "el": "JAIRU001 Jairus J Reverse Logistics LLC",
+     "oc": 0,
+     "cl": "logistics",
+     "v": {
+      "2027-04-05": 0.08,
+      "2027-05-10": 0.15,
+      "2027-06-07": 0.17,
+      "2027-07-05": 0.26,
+      "2027-08-09": 0.34,
+      "2027-09-06": 0.38,
+      "2027-10-04": 0.4,
+      "2027-11-08": 0.46,
+      "2027-12-06": 0.42
+     }
+    },
+    {
+     "el": "ATCIN001 ATC International",
+     "oc": 0,
+     "cl": "logistics",
+     "v": {
+      "2027-04-26": 0.04,
+      "2027-05-24": 0.07,
+      "2027-06-28": 0.08,
+      "2027-07-26": 0.12,
+      "2027-08-30": 0.15,
+      "2027-09-27": 0.17,
+      "2027-10-25": 0.18,
+      "2027-11-29": 0.2,
+      "2027-12-27": 0.19
+     }
+    }
+   ]
+  }
+ }
+}

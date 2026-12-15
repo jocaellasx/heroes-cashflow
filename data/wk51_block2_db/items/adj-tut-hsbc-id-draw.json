@@ -1,0 +1,19 @@
+{
+  "ccy": "GBP",
+  "e": "TUT",
+  "fx": 1.31015,
+  "id": "adj-tut-hsbc-id-draw",
+  "kind": "adj",
+  "label": "Tutti Bambini · HSBC ID facility draw-down",
+  "lcpay": {
+    "2026-11-30": 742
+  },
+  "line": "hsbc-id-drawdown",
+  "nline": "HSBC ID facility · draw-down",
+  "note": "Claude, 4 Dec: HSBC GBP balance rose 681.5k on 2 Dec and 61.1k on 3 Dec (tracker); assumed to be the ID draw, not in the 27 Nov opening bank. To confirm with Ryan. Same as TUT row 111 in the corrected Excel.",
+  "pay": {
+    "2026-11-30": 972.131
+  },
+  "sec": "pos",
+  "week": "2026-11-30"
+}

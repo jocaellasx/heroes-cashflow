@@ -1,0 +1,13 @@
+{
+  "cat": "Impuestos",
+  "e": "TUT",
+  "id": "tax-03",
+  "kind": "tax",
+  "label": "Tutti Q1 VAT 2027",
+  "paid": true,
+  "pay": {
+    "2027-02-01": -522.868
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

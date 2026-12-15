@@ -567,7 +567,8 @@ const timAs=(doc,kind)=>kind!=="exc"&&kind!=="tax"?[]:itemsOf(doc,"tim").filter(
 const excIts=(doc,kind)=>kind!=="exc"?[...itemsOf(doc,kind),...timAs(doc,kind)]:[...itemsOf(doc,"exc"),...timAs(doc,"exc"),...itemsOf(doc,"upl").filter(u=>u.inc&&!u.removed).map(u=>({...u,label:(u.label||"Potential uplift")+" (uplift · "+(u.lik||"Medium")+")"}))];
 /* timing items (Timing tab): amt = cash effect when it happens (+ in, − out); fcw = week where the forecast already has it ("" = not in the forecast); w = your decision: "" leave as forecast, a week = it happens that week (moved out of fcw), "x" = take it out of fcw (already paid / will not happen) */
 /* entity flow before transfers: the model flow already excludes sweeps; transfers booked on the page come out too */
-function flowX(doc,fc,e,n){const en=fc.entities[e],W=doc.weeks,f=(en.flow||Z(n)).slice(0,n).map(v=>+v||0);while(f.length<n)f.push(0);for(const it of itemsOf(doc,"ic"))for(const [iso,amt] of Object.entries(it.pay||{})){const i=W.indexOf(iso);if(i<0||i>=n)continue;if(it.from===e)f[i]+=+amt||0;if(it.to===e)f[i]-=+amt||0}return f}
+function flowX(doc,fc,e,n){const en=fc.entities[e],W=doc.weeks,f=(en.flow||Z(n)).slice(0,n).map(v=>+v||0);while(f.length<n)f.push(0);for(const it of itemsOf(doc,"ic"))for(const [iso,amt] of Object.entries(it.pay||{})){const i=W.indexOf(iso);if(i<0||i>=n)continue;if(it.from===e)f[i]+=+amt||0;if(it.to===e)f[i]-=+amt||0}
+  for(const it of fc.sysIc||[])for(const [iso,amt] of Object.entries(it.pay||{})){const i=W.indexOf(iso);if(i<0||i>=n)continue;if(it.from===e)f[i]+=+amt||0;if(it.to===e)f[i]-=+amt||0}return f}
 function timPay(it){const p={},a=+it.amt||0,f=it.fcw||"";if(!a)return p;const add=(w,v)=>{if(w)p[w]=Math.round(((p[w]||0)+v)*1000)/1000};
   if(it.type==="early"){const w=it.w==="x"?f:it.w;if(w)add(w,-a)}else if(it.w==="x"){if(f)add(f,-a)}else if(it.w&&it.w!==f){add(it.w,a);if(f)add(f,-a)}for(const k in p)if(!p[k])delete p[k];return p}
 /* Scenarios: "sale" = the forecast as loaded (with the Nexxus sale). "nosale" = her model recalculated without the sale,
@@ -631,7 +632,12 @@ const LEVIMP=new Map();
 function levEop(c,L){let doc0=St.weeks.find(w=>w.id===St.cur);if(!doc0||!CASES[c]||!Object.keys(St.scenDocs||{}).length)return null;const K=CASES[c];const keep=St.scen,kh=St.harv,ku=St.up,kb=St.bleed,kl=St.lev,svH=St.horizon,svY=St.yy;let out=null;
   try{St.horizon="Y27";St.scen=K.scen;St.harv=K.harv;St.up=K.up;St.bleed=!!K.bleed;St.lev=Object.assign({refi:false,shopify:false,goglobal:false,flexport:false,nexxus:false,hsbc:false},L);scenSync();doc0=St.weeks.find(w=>w.id===St.cur);if(doc0&&St.scenDocs[doc0.id]){const X0=C(doc0);const ex=extendDoc(doc0,X0);out={w:ex.doc.weeks.slice(),e:ex.X.fc.eop.slice(0,ex.doc.weeks.length)}}}
   catch(err){console.error(err);out=null}finally{St.horizon=svH;St.yy=svY;St.scen=keep;St.harv=kh;St.up=ku;St.bleed=kb;St.lev=kl;scenSync()}return out}
-function levImpact(c,L,k){const key=[St.cur,c,JSON.stringify(L),k,JSON.stringify((St.items||[]).map(i=>i.id+(i.updatedAt||"")+(i.__v||""))).length,(St.items||[]).length].join("|");if(LEVIMP.has(key))return LEVIMP.get(key);
+/* 15 Dec (audit A-019): the cache key is a content hash of every item (all cases), the settings and the scenario docs, plus the identity of the loaded weeks and entity detail; before it was the length of a JSON string */
+function hash53(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const OBJV=new WeakMap();let OBJN=0;function objV(o){if(!o||typeof o!=="object")return 0;let v=OBJV.get(o);if(!v){v=++OBJN;OBJV.set(o,v)}return v}
+/* computed once per render (render() clears DSIG together with LEVIMP; every data change re-renders) */
+let DSIG=null;function dataSig(){if(DSIG)return DSIG;const S=St.__s||{},its=S.rI||St.items||[];return DSIG=hash53(JSON.stringify(its))+":"+its.length+":"+objV(S.rE||St.entdetail)+":"+objV(S.rW||St.weeks)+":"+hash53(JSON.stringify(St.settings||{})+"|"+Object.keys(St.scenDocs||{}).map(k=>k+(St.scenDocs[k].updatedAt||"")+(St.scenDocs[k].__v||"")).join(","))}
+function levImpact(c,L,k){const key=[St.cur,c,JSON.stringify(L),k,dataSig()].join("|");if(LEVIMP.has(key))return LEVIMP.get(key);
   const on=levEop(c,L),off=levEop(c,Object.assign({},L,{[k]:false}));let r=null;
   if(on&&off&&on.e.length&&off.e.length){const n=Math.min(on.e.length,off.e.length);let li=0,lo=0;for(let i=0;i<n;i++){if(on.e[i]<on.e[li])li=i;if(off.e[i]<off.e[lo])lo=i}
     r={end:on.e[n-1]-off.e[n-1],endW:on.w[n-1],low:on.e[li]-off.e[lo],lowOn:on.e[li],lowW:on.w[li]}}
@@ -797,7 +803,7 @@ function unmappedHTML(fc){const U=(fc&&fc.unmapped)||[];if(!U.length)return "";
   return `<div class="card" style="border-color:var(--warn)"><b>${U.length} part${U.length>1?"s":""} of adjustments could not be mapped to a consolidated line</b> <span class="small">· shown under the block's "Other" line (its first line if it has none); cash is not affected</span><ul class="small" style="margin:6px 0 0">${U.slice(0,40).map(u=>`<li>${esc(u.label||u.id)} · ${esc(u.e||"")} · block ${esc(u.sec)} · line "${esc(u.cl||"")}" / entity line "${esc(u.el||"")}" → shown in "${esc(u.to||"")}"</li>`).join("")}${U.length>40?`<li>${U.length-40} more</li>`:""}</ul></div>`}
 const memo=new Map();
 function C(doc){ /* the loaded forecast plus the changes made on this page */
-  const key=doc.id+"|"+St.scen+(St.harv?"H":"");const sig=JSON.stringify(itemsOf(doc))+"|"+(doc.updatedAt||"")+"|"+(St.entdetail[doc.id]?1:0);
+  const key=doc.id+"|"+St.scen+(St.harv?"H":"")+"|"+swCase();const sig=JSON.stringify(itemsOf(doc))+"|"+(doc.updatedAt||"")+"|"+(St.entdetail[doc.id]?1:0)+"|"+(+St.settings.entityMin||0);
   const m=memo.get(key);if(m&&m.sig===sig&&m.doc===doc&&m.ed===St.entdetail[doc.id])return m.v;
   const N=doc.weeks.length,fc=enLabels(JSON.parse(JSON.stringify(doc.forecast)));
   const ed=St.entdetail[doc.id]?JSON.parse(JSON.stringify(St.entdetail[doc.id].entities)):null;
@@ -836,6 +842,32 @@ function C(doc){ /* the loaded forecast plus the changes made on this page */
         F.v[i]+=a;let b=F.by.find(x=>x.e===it.e);if(!b){b={e:it.e,v:Z(N)};F.by.push(b)}b.v[i]+=a;if(!F.its.includes(it.id))F.its.push(it.id)}
       for(const P of parts){const pa=P.pv?sg*(+P.pv[iso]||0):a*P.sh;if(!pa)continue;const line=P.line;if(line){line.v[i]+=pa;if(line.by){let b=line.by.find(x=>x.e===it.e);if(!b&&(P.cl||sid==="fund"||line.id==="eadj"||line.id==="tim"||it.nline)){b={e:it.e,v:Z(N)};line.by.push(b)}if(b)b.v[i]+=pa}}
       if(ed&&ed[it.e]){const cat=sid;if(!ed[it.e].cats[cat]){const L1=Object.values(ed[it.e].cats)[0];ed[it.e].cats[cat]=Z(L1?L1.length:N)}if(ed[it.e].cats[cat]){ed[it.e].cats[cat][i]+=pa;const L=ed[it.e].lines=ed[it.e].lines||{};const ls=L[cat]=L[cat]||[];const AL=P.el||(it.kind==="tim"?"Timing moves (Timing tab)":it.kind==="upl"?"Potential uplift (included)":it.kind==="adj"&&it.nline?it.nline:sid==="fund"?"Capital injections":sid==="tax"&&ls.length?ls[0].label:sid==="one"?"Exceptionals":"Adjustments made here");let al=null;if(P.el){let k=0;for(const x of ls)if(x.label===P.el){if(k===P.oc){al=x;break}k++}}else{const ix=it.eline?elIdx(doc,it.e,cat,it.eline):-1;al=ix>=0&&ls[ix]?ls[ix]:ls.find(x=>x.label===AL)}if(!al){al={label:AL,v:Z(ed[it.e].cats[cat].length)};ls.push(al)}al.v[i]+=pa}}}}}
+  /* 15 Dec 2026 (Joanna questionnaire 2.1 and 2.3; audit A-007, B-001): from WK51 her model's own intercompany sweeps (entdetail "ic" plus the case deltas) are taken out exactly, in every case,
+     and the month-end sweeps to HTL are computed here, per case, after every change. Group cash does not move (IC only). Rule (as the offline sweeps since 8 Dec): at each month-end week (from next week),
+     sweep floor((lowest later closing before this sweep − sweeps already made − minimum)/fx/10)×10 in the entity's currency, only if ≥ 50k USD; never from TUT; never below the minimum in any later week;
+     an entity closed by a final sweep (ic src "close") sweeps nothing from that week. Never a top-up or funding. Joanna's override per entity-month (ic item src "swov", per case) replaces the amount. */
+  const sysIc=[],autoSw=[];
+  if(swAuto(doc)&&fc.entities){const E0=(St.entdetail[doc.id]||{}).entities||{},W=doc.weeks;
+    const icA=(from,to,i,a,lab)=>{if(from&&dE[from])dE[from][i]-=a;if(to&&dE[to])dE[to][i]+=a;
+      for(const [e,x] of [[from,-a],[to,a]]){if(!e||!ed||!ed[e])continue;const c=ed[e].cats;if(!c.ic){const L1=Object.values(c)[0];c.ic=Z(L1?L1.length:N)}c.ic[i]+=x;const L=ed[e].lines=ed[e].lines||{};const ls=L.ic=L.ic||[];let al=ls.find(y=>y.label===lab);if(!al){al={label:lab,v:Z(c.ic.length)};ls.push(al)}al.v[i]+=x}};
+    for(const e of ENT_ORDER){const m=E0[e]&&E0[e].cats&&E0[e].cats.ic;if(!m)continue;const pay={};
+      for(let i=0;i<N;i++){const v=+m[i]||0;if(Math.abs(v)<1e-9)continue;icA(null,e,i,-v,SW_RM);pay[W[i]]=-v}
+      if(Object.keys(pay).length)sysIc.push({id:"sys-icx-"+e,kind:"ic",sys:"icx",from:"",to:e,e,ccy:"USD",pay,label:SW_RM+" · "+ENT[e],note:"Computed by the dashboard: her model's intercompany sweeps for this entity, taken out (Joanna 8 Dec, questionnaire 2.1)"})}
+    const cs=swCase(),ovs=itemsOf(doc,"ic").filter(i=>i.src==="swov"&&i.swov&&i.swov.c===cs);
+    const me=[];for(let i=1;i<N;i++)if(i===N-1||W[i+1].slice(0,7)!==W[i].slice(0,7))me.push(i);
+    for(const e of ENT_ORDER){if(e==="HTL"||NO_DONOR.includes(e)||!fc.entities[e]||!fc.entities.HTL)continue;
+      const en=fc.entities[e],fx=+((E0[e]&&E0[e].fx)||1)||1,ccy=(E0[e]&&E0[e].ccy)||"USD",mn=entMin(e);
+      let ci=N;for(const it of itemsOf(doc,"ic"))if(it.src==="close"&&it.from===e)for(const k of Object.keys(it.pay||{})){const j=W.indexOf(k);if(j>=0&&j<ci&&+it.pay[k])ci=j}
+      const ovAt={};for(const o of ovs)if(o.swov.e===e){const k=me.find(j=>W[j].slice(0,7)===o.swov.m);if(k!==undefined)ovAt[k]=o}
+      let c0=0,c1=0;const p2=Z(N);for(let i=0;i<N;i++){c0+=dE[e][i];if(ovAt[i])c1+=Math.max(0,+ovAt[i].swov.usd||0);p2[i]=(+en.eop[i]||0)+c0-c1}
+      const end=Math.min(N-1,ci),suf=Array(N).fill(Infinity);for(let i=end;i>=0;i--)suf[i]=Math.min(p2[i],i<end?suf[i+1]:Infinity);
+      let ca=0;const pay={};
+      for(const k of me){const mo=W[k].slice(0,7),o=ovAt[k];
+        if(o){const u=Math.max(0,+o.swov.usd||0);if(u>0){icA(e,"HTL",k,u,SW_OV);pay[W[k]]=(pay[W[k]]||0)+u}autoSw.push({w:k,iso:W[k],m:mo,key:"asw|"+e+"|"+mo,from:e,to:"HTL",usd:u,ccy,fx,lc:u/fx,sweep:true,auto:true,ov:o});continue}
+        if(k>=ci)continue;const room=suf[k]-ca-mn;const lc=room>0?Math.floor(room/fx/10)*10:0;if(!(lc*fx>=50))continue;const u=Math.round(lc*fx*1000)/1000;
+        ca+=u;icA(e,"HTL",k,u,SW_LAB);pay[W[k]]=(pay[W[k]]||0)+u;autoSw.push({w:k,iso:W[k],m:mo,key:"asw|"+e+"|"+mo,from:e,to:"HTL",usd:u,ccy,fx,lc,sweep:true,auto:true,ov:null})}
+      if(Object.keys(pay).length)sysIc.push({id:"sys-sw-"+e,kind:"ic",sys:"sw",from:e,to:"HTL",e,ccy:"USD",pay,label:SW_LAB+" · "+ENT[e]+" → HTL",note:"Computed by the dashboard for this case: month-end sweep that keeps the entity at or above its minimum in every later week (≥50k; your overrides included)"})}}
+  fc.sysIc=sysIc;fc.autoSw=autoSw;
   const cum=a=>{let c=0;return a.map(x=>c+=x)};
   const cG=cum(dG);fc.eop=fc.eop.map((v,i)=>v+cG[i]);fc.bop=fc.bop.map((v,i)=>v+(i?cG[i-1]:0));
   if(fc.entities)for(const e of ENT_ORDER){const en=fc.entities[e];if(!en)continue;const c=cum(dE[e]);en.eop=en.eop.map((v,i)=>v+c[i]);en.bop=en.bop.map((v,i)=>v+(i?c[i-1]:0));if(en.flow)en.flow=en.flow.map((v,i)=>v+(dE[e][i]||0))}
@@ -1676,6 +1708,12 @@ const TR_ACC={HTL:"HTL Airwallex USD",ONC:"ONC Airwallex",KGP:"KGP Airwallex USD
 /* Joanna 1 Dec: every entity keeps the entity minimum, except Snuggle Me (SMO), which keeps 250 */
 /* an entity closed by a final sweep (ic item src "close", Joanna 7 Dec: once Onco, KG Physio and Boba have no more movements all their cash goes to HTL) has no minimum from that week */
 function closedFrom(e){let w=null;for(const i of St.items)if(i.kind==="ic"&&i.src==="close"&&i.from===e&&i.week===St.cur)for(const k of Object.keys(i.pay||{}))if(!w||k<w)w=k;return w}
+/* 15 Dec 2026 (questionnaire 2.3): the page computes the sweeps for week docs from WK51 (14 Dec 2026) on; older weeks keep their stored sweep items as they were */
+const AUTO_SW_FROM="2026-12-14",SW_LAB="Model sweep (auto)",SW_OV="Model sweep (your amount)",SW_RM="Her model's sweeps removed";
+function swAuto(doc){return !!doc&&String(doc.id||"")>=AUTO_SW_FROM}
+/* the case the sweeps are computed for; Joanna's sweep overrides are kept per case */
+function swCase(){return St.scen==="nosale"?(St.harv?"bleed":"down"):(St.up?"up":"base")+(nxOffNow()?"-nxoff":"-nxon")}
+function swCaseLab(c){const [b,x]=String(c||"").split("-");return ({base:"Base",up:"Upside",down:"Downside",bleed:"Amazon bleed-down"}[b]||b)+(x==="nxoff"?", Nexxus off":x==="nxon"?", Nexxus on":"")}
 function entMin(e,iso){const m=+St.settings.entityMin||0;if(iso){const c=closedFrom(e);if(c&&iso>=c)return 0}return e==="SMO"?Math.max(250,m):m}
 /* Joanna 7 Dec: Tutti Bambini never sends cash unless she says so (she books it herself in Transfers) */
 const NO_DONOR=["TUT"];
@@ -1711,11 +1749,11 @@ function planTransfers(doc,X,n){
   let gm=0;for(let i=1;i<n;i++)if(ga[i]<ga[gm])gm=i;
   let first=-1;for(let i=0;i<n;i++)if(ga[i]<mc){first=i;break}
   // planned sweeps already in the forecast
-  const sw=[];for(let i=0;i<n;i++)for(const e of ents)if(e!=="HTL"){const v=ed[e]&&ed[e].cats&&ed[e].cats.ic?ed[e].cats.ic[i]:0;if(Math.abs(v)<0.5)continue;const from=v<0?e:"HTL",to=v<0?"HTL":e,c=ed[from]&&ed[from].ccy||"USD",fx=ed[from]&&ed[from].fx||1;const iso=doc.weeks[i],key="sw|"+from+"|"+to+"|"+iso;sw.push({w:i,iso,key,from,to,usd:Math.abs(v),ccy:c,fx,lc:Math.abs(v)/fx,sweep:true,ov:St.items.find(it=>it.kind==="ic"&&it.week===doc.id&&it.ovr===key)||null})}
+  const sw=[];if(swAuto(doc))for(const t of fc.autoSw||[]){if(t.w<n)sw.push(t)}else for(let i=0;i<n;i++)for(const e of ents)if(e!=="HTL"){const v=ed[e]&&ed[e].cats&&ed[e].cats.ic?ed[e].cats.ic[i]:0;if(Math.abs(v)<0.5)continue;const from=v<0?e:"HTL",to=v<0?"HTL":e,c=ed[from]&&ed[from].ccy||"USD",fx=ed[from]&&ed[from].fx||1;const iso=doc.weeks[i],key="sw|"+from+"|"+to+"|"+iso;sw.push({w:i,iso,key,from,to,usd:Math.abs(v),ccy:c,fx,lc:Math.abs(v)/fx,sweep:true,ov:St.items.find(it=>it.kind==="ic"&&it.week===doc.id&&it.ovr===key)||null})}
   return {out,base,after,ents,em,floor,outW,ga,gm,gfund:Math.max(0,mc-ga[gm]),gfirst:first,sw,repay,gaps}}
 /* Joanna 4 Dec: every transfer must be editable. A dismissed recommendation is a note "trx:<week>:<from>:<to>"; a removed forecast sweep is an ic item with ovr=<sweep key> that reverses it (Restore deletes it) */
 function trDis(doc,iso,from,to){return note(doc,"trx:"+iso+":"+from+":"+to)==="1"}
-const trEnc=t=>encodeURIComponent(JSON.stringify({w:t.iso||t.wIso,from:t.from,to:t.to,ccy:t.ccy,lc:t.lc,usd:t.usd,fx:t.fx,key:t.key}));
+const trEnc=t=>encodeURIComponent(JSON.stringify({w:t.iso||t.wIso,from:t.from,to:t.to,ccy:t.ccy,lc:t.lc,usd:t.usd,fx:t.fx,key:t.key,auto:!!t.auto,m:t.m||null,ov:t.ov?t.ov.id:null}));
 const trDec=s=>JSON.parse(decodeURIComponent(s));
 const TR_NM={HTL:"HTL",ONC:"Onco (ONC)",KGP:"KG Physio (KGP)",BOB:"Boba (BOB)",SMO:"Snuggle Me (HUS)",ILT:"Il Tutto (HAP)",TUT:"Tutti Bambini (TUT)"};
 
@@ -1772,8 +1810,8 @@ function trForm(doc,n){const ed=St.trEdit?St.items.find(i=>i.id===St.trEdit&&i.k
   const ew=ed&&(St.trEditW&&(ed.pay||{})[St.trEditW]!==undefined?St.trEditW:Object.keys(ed.pay||{})[0]),w0=ew||(pre&&pre.w),W=w0&&!W0.includes(w0)?W0.concat([w0]):W0;
   const tot=ed?Object.values(ed.pay||{}).reduce((a,x)=>a+(+x||0),0):0,wv=ed?+(ed.pay||{})[ew]||0:0,multi=ed&&Object.keys(ed.pay||{}).length>1;
   const f=ed?{from:ed.from,to:ed.to,w:ew||W[0],ccy:ed.ccy||"USD",amt:f3(ed.ccy&&ed.ccy!=="USD"?(tot?(+ed.lc||0)*wv/tot:0):wv),note:ed.note||""}:pre?{from:pre.from,to:pre.to,w:pre.w,ccy:pre.ccy||"USD",amt:f3(pre.ccy&&pre.ccy!=="USD"?pre.lc:pre.usd),note:pre.note||""}:{from:"HTL",to:"ILT",w:W[0],ccy:"USD",amt:"",note:""};
-  const ttl=ed?(multi?"Edit transfer · week of "+dty(ew):"Edit transfer"):pre&&pre.sw?"Change forecast sweep":pre?"Book recommended transfer":"Add a transfer";
-  const sub=pre&&pre.sw?`<p class="small" style="margin:0 0 8px">Saving removes the forecast sweep of ${esc(fk(pre.sw.usd))}k (${esc(TR_NM[pre.sw.from])} → ${esc(TR_NM[pre.sw.to])}, week of ${esc(dty(pre.sw.w))}) and books this transfer instead.</p>`:multi?`<p class="small" style="margin:0 0 8px">This transfer runs over ${Object.keys(ed.pay).length} weeks; saving changes only the week of ${esc(dty(ew))} and keeps the others.</p>`:"";
+  const ttl=ed?(multi?"Edit transfer · week of "+dty(ew):"Edit transfer"):pre&&pre.sw&&pre.sw.auto?"Change model sweep (auto)":pre&&pre.sw?"Change forecast sweep":pre?"Book recommended transfer":"Add a transfer";
+  const sub=pre&&pre.sw&&pre.sw.auto?`<p class="small" style="margin:0 0 8px">Model sweep (auto) of ${esc(fk(pre.sw.usd))}k USD, ${esc(TR_NM[pre.sw.from])} → HTL, week of ${esc(dty(pre.sw.w))}, case ${esc(swCaseLab(swCase()))}. Keep From, To and Week and save to set your amount for this month (0 = no sweep); the page recalculates the other months around it. Changing From, To or Week books a separate transfer and sets this month's sweep to 0.</p>`:pre&&pre.sw?`<p class="small" style="margin:0 0 8px">Saving removes the forecast sweep of ${esc(fk(pre.sw.usd))}k (${esc(TR_NM[pre.sw.from])} → ${esc(TR_NM[pre.sw.to])}, week of ${esc(dty(pre.sw.w))}) and books this transfer instead.</p>`:multi?`<p class="small" style="margin:0 0 8px">This transfer runs over ${Object.keys(ed.pay).length} weeks; saving changes only the week of ${esc(dty(ew))} and keeps the others.</p>`:"";
   const sel=(id,opts,v)=>`<select class="f" id="${id}">${opts.map(([k,t])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
   return `<div class="card trform"><div class="shead"><h3>${esc(ttl)}</h3><span class="small">It moves cash from one entity to another in every tab and the board Excel; group cash does not change</span></div>${sub}
   <div class="nxg"><label>From${sel("tr-from",E.map(e=>[e,TR_NM[e]]),f.from)}</label><label>To${sel("tr-to",E.map(e=>[e,TR_NM[e]]),f.to)}</label><label>Week of${sel("tr-w",W.map(w=>[w,dty(w)]),f.w)}</label>
@@ -1792,7 +1830,7 @@ function vTransfers(doc,X,n){
   const weeks=[...new Set(P.out.map(t=>t.w).concat(P.sw.map(t=>t.w),BK.map(t=>t.w)))].sort((a,b)=>a-b);
   const swT=swOn.reduce((a,t)=>a+t.usd,0);
   let h=`<section id="transfers"><div class="shead"><div><div class="eyebrow">${esc(doc.label)} · updates with the forecast</div><h2>Cash transfers · what to do</h2></div></div>`;
-  h+=`<div class="trhead">All intercompany transfers for the next ${n} weeks: ${BK.length?`<b>${BK.length} already made</b> (${esc(fk(BK.reduce((a,t)=>a+t.usd,0)))}k), `:""}<b>${swOn.length} already in your forecast</b> (${esc(fk(swT))}k of month-end sweeps${swOff.length?`; ${swOff.length} removed by you`:""}) and <b>${T.length} new recommended</b> (${esc(fk(T.reduce((a,t)=>a+t.usd,0)))}k). No funding is proposed here: only what you add in the Funding tab or switch on in Potential uplift counts.${P.gaps.length||P.gfund>0.5?"":` With them every entity stays at or above ${esc(fk(em))}k and the group above ${esc(fk(mc))}k.`}</div>`;
+  h+=`<div class="trhead">All intercompany transfers for the next ${n} weeks: ${BK.length?`<b>${BK.length} already made</b> (${esc(fk(BK.reduce((a,t)=>a+t.usd,0)))}k), `:""}<b>${swOn.length} ${swAuto(doc)?"model sweeps (auto)":"already in your forecast"}</b> (${esc(fk(swT))}k of month-end sweeps${swAuto(doc)?`, recalculated for ${esc(swCaseLab(swCase()))} after every change`:""}${swOff.length?`; ${swOff.length} ${swAuto(doc)?"set by you":"removed by you"}`:""}) and <b>${T.length} new recommended</b> (${esc(fk(T.reduce((a,t)=>a+t.usd,0)))}k). No funding is proposed here: only what you add in the Funding tab or switch on in Potential uplift counts.${P.gaps.length||P.gfund>0.5?"":` With them every entity stays at or above ${esc(fk(em))}k and the group above ${esc(fk(mc))}k.`}</div>`;
   if(P.gaps.length||P.gfund>0.5)h+=`<div class="callout">${P.gaps.length?`Even after these transfers, ${P.gaps.map(g=>`<b>${esc(TR_NM[g.e])}</b> falls below ${esc(fk(em))}k from the week of ${esc(dt(W[g.w]))}; its worst week is ${esc(dt(W[g.wm]))}`).join("; ")}. No other entity has cash above its floor to cover it. `:""}${P.gfund>0.5?`The group is under the ${esc(fk(mc))}k minimum in the week of ${esc(dt(W[P.gm]))}. `:""}Add funding yourself in the Funding tab if you decide to.</div>`;
   if(editable(doc))h+=trForm(doc,n);
   if(ED&&St.trLast&&St.trLast.doc===doc.id)h+=`<div class="callout info">You removed <b>${esc(St.trLast.it.label||"a transfer")}</b>${St.trLast.iso?" for the week of "+esc(dty(St.trLast.iso)):""}. <button type="button" class="lnk" data-trundo="1">Undo</button></div>`;
@@ -1803,12 +1841,12 @@ function vTransfers(doc,X,n){
     for(const t of acts){
       if(t.short)continue;/* Joanna 8 Dec: never say how much we need */
       if(false)h+=`<div class="trl fund"><div class="trm"><span class="trtag new">New</span> Fund <b>HTL</b> with <b>${esc(fk(t.usd))}k USD</b></div><div class="trs">FXPC drawdown, HSBC loan bonds or delay payments · no entity has spare cash left${acts.some(x=>!x.sweep&&!x.short)?" after the transfers above":" this week"}</div></div>`;
-      else{const off=t.sweep&&t.ov,lnk=(a,v,txt)=>` · <button type="button" class="lnk" ${a}="${esc(v)}">${txt}</button>`;
-        const fut=t.booked&&t.w>0,odiff=off?Object.values(t.ov.pay||{}).reduce((a,x)=>a+(+x||0),0)-t.usd:0;const btn=!ED?"":t.booked?lnk("data-tred",t.id+"|"+t.iso,"Edit")+lnk("data-trdel",t.id+"|"+t.iso,"Remove"):off?lnk("data-del",t.ov.id,"Restore"):t.sweep?lnk("data-trsw",trEnc(t),"Edit")+lnk("data-trswx",trEnc(t),"Remove"):lnk("data-trbook",trEnc({...t,iso:W[t.w]}),"Book")+lnk("data-trpre",trEnc({...t,iso:W[t.w]}),"Edit")+lnk("data-trdis","trx:"+W[t.w]+":"+t.from+":"+t.to,"Dismiss");
-        h+=`<div class="trl${off?" troff":""}"><div class="trm"><span class="trtag ${t.booked?"up":off?"dn":t.sweep?"fc":"new"}">${t.booked?(fut?"Booked":"Done"):off?"Removed":t.sweep?"In forecast":"New"}</span> <span class="trx">${t.booked&&!fut?"Sent":"Send"} <b>${esc(money(t))}</b> from <b>${esc(TR_NM[t.from])}</b> → <b>${esc(TR_NM[t.to])}</b></span></div><div class="trs">≈ ${esc(fk(t.usd))}k USD · ${esc(TR_ACC[t.from])} → ${esc(TR_ACC[t.to])}${off?` · excluded from the forecast: ${esc(TR_NM[t.from])} keeps it and ${esc(TR_NM[t.to])} does not receive it${Math.abs(odiff)>0.5?` (removal booked for ${esc(fk(t.usd+odiff))}k; the sweep is now ${esc(fk(t.usd))}k, so Restore and Remove again)`:""}`:""}${btn}${t.booked&&t.note?` · ${esc(t.note)}`:""}</div></div>`}}
+      else{const aut=!!t.auto,mine=aut&&t.ov&&t.usd>0,off=t.sweep&&t.ov&&!mine,lnk=(a,v,txt)=>` · <button type="button" class="lnk" ${a}="${esc(v)}">${txt}</button>`;
+        const fut=t.booked&&t.w>0,odiff=off&&!aut?Object.values(t.ov.pay||{}).reduce((a,x)=>a+(+x||0),0)-t.usd:0;const btn=!ED?"":t.booked?lnk("data-tred",t.id+"|"+t.iso,"Edit")+lnk("data-trdel",t.id+"|"+t.iso,"Remove"):aut&&t.ov?lnk("data-trsw",trEnc(t),"Edit")+lnk("data-del",t.ov.id,"Restore auto"):off?lnk("data-del",t.ov.id,"Restore"):t.sweep?lnk("data-trsw",trEnc(t),"Edit")+lnk("data-trswx",trEnc(t),"Remove"):lnk("data-trbook",trEnc({...t,iso:W[t.w]}),"Book")+lnk("data-trpre",trEnc({...t,iso:W[t.w]}),"Edit")+lnk("data-trdis","trx:"+W[t.w]+":"+t.from+":"+t.to,"Dismiss");
+        h+=`<div class="trl${off?" troff":""}"><div class="trm"><span class="trtag ${t.booked?"up":off?"dn":mine?"up":t.sweep?"fc":"new"}">${t.booked?(fut?"Booked":"Done"):off?"Removed":mine?"Your amount":aut?"model sweep (auto)":t.sweep?"In forecast":"New"}</span> <span class="trx">${t.booked&&!fut?"Sent":"Send"} <b>${esc(money(t))}</b> from <b>${esc(TR_NM[t.from])}</b> → <b>${esc(TR_NM[t.to])}</b></span></div><div class="trs">≈ ${esc(fk(t.usd))}k USD · ${esc(TR_ACC[t.from])} → ${esc(TR_ACC[t.to])}${mine?` · your amount for this month (${esc(swCaseLab(t.ov.swov.c))}); the other months are recalculated around it`:""}${off&&aut?` · no sweep this month (${esc(swCaseLab(t.ov.swov.c))}): ${esc(TR_NM[t.from])} keeps the cash`:""}${off&&!aut?` · excluded from the forecast: ${esc(TR_NM[t.from])} keeps it and ${esc(TR_NM[t.to])} does not receive it${Math.abs(odiff)>0.5?` (removal booked for ${esc(fk(t.usd+odiff))}k; the sweep is now ${esc(fk(t.usd))}k, so Restore and Remove again)`:""}`:""}${btn}${t.booked&&t.note?` · ${esc(t.note)}`:""}</div></div>`}}
     if(first)h+=`<div class="trwhy">Why: without it ${esc(first.to)} ends the week at <b class="neg">${esc(pre)}k</b>${wk49&&w===2?" (hedge unwind 3,700k)":""}.</div>`;
     h+=`</div></div>`}
-  h+=`</div>${DIS.length?`<p class="small" style="margin:10px 0 0"><b>Dismissed recommendations:</b> ${DIS.map(d=>`${esc(TR_NM[d.from]||d.from)} → ${esc(TR_NM[d.to]||d.to)}, week of ${esc(dt(d.iso))}${ED?` · <button type="button" class="lnk" data-trundis="${esc(d.k)}">Restore</button>`:""}`).join("; ")}. While dismissed, that entity is not proposed as the source for that week; the planner covers the need from other entities or later weeks.</p>`:""}${ED?`<p class="small" style="margin:8px 0 0">Every line can be changed: Edit or Remove a transfer you booked, Edit or Remove a forecast sweep (Restore puts it back), and Book, Edit or Dismiss a recommendation. "Booked" means planned for a later week; it shows as "Done" once that week is the current week. Cash, the plan and the board Excel recalculate at once.</p>`:""}</div>`;
+  h+=`</div>${DIS.length?`<p class="small" style="margin:10px 0 0"><b>Dismissed recommendations:</b> ${DIS.map(d=>`${esc(TR_NM[d.from]||d.from)} → ${esc(TR_NM[d.to]||d.to)}, week of ${esc(dt(d.iso))}${ED?` · <button type="button" class="lnk" data-trundis="${esc(d.k)}">Restore</button>`:""}`).join("; ")}. While dismissed, that entity is not proposed as the source for that week; the planner covers the need from other entities or later weeks.</p>`:""}${ED?`<p class="small" style="margin:8px 0 0">Every line can be changed: Edit or Remove a transfer you booked, Edit or Remove a model sweep (auto): your amount (0 = no sweep) is kept for that entity, month and case, the other months are recalculated around it, and Restore auto takes it back. Book, Edit or Dismiss a recommendation. "Booked" means planned for a later week; it shows as "Done" once that week is the current week. Cash, the plan and the board Excel recalculate at once.</p>`:""}</div>`;
   // cash by entity after all transfers
   const cell=(v,min)=>`<td class="c ${v<0?"cellneg":v<min?"celllow":""}">${esc(fk(v))}</td>`;
   const gbf=fc.eop.slice(0,n);
@@ -2305,7 +2343,7 @@ function vSources(doc){
 }
 
 /* ---------- render ---------- */
-function render(){try{LEVIMP.clear();CASELIVE.clear()}catch(_){}try{shpUI()}catch(_){}
+function render(){try{LEVIMP.clear();CASELIVE.clear();DSIG=null}catch(_){}try{shpUI()}catch(_){}
   scenSync();
   const app=$("app");
   if(!St.weeks.length){app.innerHTML=`<div class="empty"><b>No weeks loaded yet</b><span>Send Claude the week's cashflow or bank movements and it will show up here as a new tab.</span></div>`;$("wtabs").innerHTML="";return}
@@ -3157,7 +3195,7 @@ async function boardXLSX(){
     for(const e of ENT_ORDER.filter(e=>fc.entities[e])){const en=fc.entities[e];
       const h=ws.getCell(r,2);h.value=ENT[e]+(e==="ILT"?" (HAP)":e==="SMO"?" (HUS)":"");h.font={bold:true,color:{argb:"FFFFFFFF"}};for(let i=0;i<=n+1;i++)ws.getCell(r,2+i).fill=fill(XC.ent[e]);r++;
       const o=r,net=en.eop.slice(0,n).map((v,i)=>v-en.bop[i]),ex1=byE("exc",e),tx1=byE("tax",e),oneV=ex1.map((v,i)=>v+tx1[i]),fuV=byE("fund",e),tmV=byE("tim",e);
-      const icB=Z(n);for(const it of itemsOf(doc,"ic"))for(const [iso,amt] of Object.entries(it.pay||{})){const i=W.indexOf(iso);if(i<0||i>=n)continue;if(it.from===e)icB[i]-=+amt||0;if(it.to===e)icB[i]+=+amt||0}
+      const icB=Z(n);for(const it of itemsOf(doc,"ic").concat(fc.sysIc||[]))for(const [iso,amt] of Object.entries(it.pay||{})){const i=W.indexOf(iso);if(i<0||i>=n)continue;if(it.from===e)icB[i]-=+amt||0;if(it.to===e)icB[i]+=+amt||0}
       /* transfers booked on the page (incl. removed sweeps) belong in Intercompany, not in Operating */
       const fl=Z(n).map((_,i)=>(en.flow?+en.flow[i]||0:0)-icB[i]);
       ce.open[e]=o;put(ws,r,2,"Opening cash",en.bop.slice(0,n).map((v,i)=>i?FX(CL(2+i)+(o+7),v):v),{});r++;
@@ -3192,9 +3230,9 @@ async function boardXLSX(){
     const cols=["Week","Status","From","To","Currency","Amount (local)","USD'000","From account","To account","Why"];
     [14,13,20,20,9,15,10,22,22,60].forEach((w,i)=>ws.getColumn(2+i).width=w);
     head(ws,4,2,cols,{left:false});head(ws,5,2,cols.map(()=>""));let r=6;
-    const stc={Booked:XC.pos,Done:XC.pos,"In forecast":XC.muted,Removed:XC.neg,New:XC.tab.Transfers,Funding:XC.neg};
-    for(const t of all){const st=t.booked?(t.w>0?"Booked":"Done"):t.short?"Funding":t.sweep?(t.ov?"Removed":"In forecast"):"New";
-      const vals=[dateOf(W[t.w]),st,t.short?"FXPC / HSBC / delay payments":TR_NM[t.from],TR_NM[t.to],t.short?"USD":t.ccy,t.short?Math.round(t.usd*1000):Math.round((t.ccy==="USD"?t.usd:t.lc)*1000),r3(t.usd),t.short?"":TR_ACC[t.from],TR_ACC[t.to],t.why?strip(t.why):t.sweep?(t.ov?"Excluded from the forecast in the dashboard: the sender keeps the cash and HTL does not receive it":"Month-end sweep already in the forecast"):t.booked?"Already sent":""];
+    const stc={Booked:XC.pos,Done:XC.pos,"In forecast":XC.muted,"Model sweep (auto)":XC.muted,"Your amount":XC.pos,Removed:XC.neg,New:XC.tab.Transfers,Funding:XC.neg};
+    for(const t of all){const st=t.booked?(t.w>0?"Booked":"Done"):t.short?"Funding":t.sweep&&t.auto?(t.ov?(t.usd>0?"Your amount":"Removed"):"Model sweep (auto)"):t.sweep?(t.ov?"Removed":"In forecast"):"New";
+      const vals=[dateOf(W[t.w]),st,t.short?"FXPC / HSBC / delay payments":TR_NM[t.from],TR_NM[t.to],t.short?"USD":t.ccy,t.short?Math.round(t.usd*1000):Math.round((t.ccy==="USD"?t.usd:t.lc)*1000),r3(t.usd),t.short?"":TR_ACC[t.from],TR_ACC[t.to],t.why?strip(t.why):t.sweep&&t.auto?(t.ov?(t.usd>0?"Amount set by you for this month and case; the other months are recalculated around it":"No sweep this month (set by you): the entity keeps the cash"):"Computed by the dashboard for this case: month-end sweep that keeps the entity at or above its minimum in every later week (≥50k, TUT never sweeps)"):t.sweep?(t.ov?"Excluded from the forecast in the dashboard: the sender keeps the cash and HTL does not receive it":"Month-end sweep already in the forecast"):t.booked?"Already sent":""];
       vals.forEach((v,i)=>{const c=ws.getCell(r,2+i);c.value=v;c.border={bottom:thin};c.alignment={vertical:"top",wrapText:i===9};if(i===0)c.numFmt="d mmm yyyy";if(i===5||i===6)c.numFmt=NF;});
       const s=ws.getCell(r,3);s.font={bold:true,color:{argb:"FFFFFFFF"}};s.fill=fill(stc[st]);s.alignment={horizontal:"center"};r++}
     RG.tr={a:6,b:Math.max(6,r-1)};
@@ -3519,6 +3557,8 @@ async function modelXLSX(){
   for(const k of ["exc","tax"])for(const b of base[k]||[])IR.push({it:b,sg:-1,kind:k+" (in model)",sid:SEC_FOR[k]});
   for(const it of itemsOf(doc)){if(it.eline)continue;if(it.kind==="upl"&&(!it.inc||it.removed))continue;
     IR.push({it,sg:1,kind:it.kind+(it.mode==="idf"?" (computed)":""),sid:it.kind==="adj"||it.kind==="tim"?it.sec:it.kind==="ic"?"ic":SEC_FOR[it.kind]})}
+  /* 15 Dec (questionnaire 2.1/2.3): her model's sweeps taken out and the model sweeps (auto) computed by the dashboard for this case, as ic rows (values computed on the page) */
+  for(const it of fc.sysIc||[])IR.push({it,sg:1,kind:"ic",sid:"ic"});
   IR.forEach((x,k)=>{const r=6+k,it=x.it;const v=[it.id||"",x.kind,it.kind==="ic"?"":it.e||"",it.from||"",it.to||"",x.sid||"",it.kind==="ic"?"":it.kind==="upl"?"upl":it.kind==="adj"?lineOf(x.sid,it.line):lineOf(x.sid,""),it.label||"",it.note||""];
     v.forEach((y,j)=>iws.getCell(r,2+j).value=y);if(x.sg<0)iws.getRow(r).font={italic:true,color:{argb:"FF"+XC.muted}};
     for(let i=0;i<N;i++){const c=iws.getCell(r,IC+i);if(idfRow.has(it.id))fx(c,`${q("HSBC ID")}${wc(i)}${idfRow.get(it.id)}`,(it.pay||{})[W[i]]||0);else{const a=x.sg*(+(it.pay||{})[W[i]]||0);num(c,a?r3(a):null,true)}}});
@@ -3741,12 +3781,15 @@ $("app").addEventListener("click",e=>{
   const trGo=()=>{render();const fm=document.querySelector(".trform");if(fm)fm.scrollIntoView({block:"center"})};
   const tre=e.target.closest("[data-tred]");if(tre&&editable(doc)){const [id,iso]=tre.dataset.tred.split("|");St.trEdit=id;St.trEditW=iso||null;St.trPre=null;trGo();return}
   if(e.target.closest("[data-trcancel]")){St.trEdit=null;St.trEditW=null;St.trPre=null;render();return}
+  const swOvSave=(t,lc)=>{const cs=swCase(),e=t.from,fx=+t.fx||1,ccy=t.ccy||"USD",id="ic-swov-"+e.toLowerCase()+"-"+t.m+"-"+cs+"-"+doc.id;const o=St.items.find(i=>i.id===id&&i.week===doc.id);const mo=new Date(t.m+"-01T00:00:00Z").toLocaleString("en-GB",{month:"short",year:"numeric",timeZone:"UTC"});
+    return saveItem({...(o||{}),id,week:doc.id,kind:"ic",src:"swov",from:e,to:"HTL",e,ccy,fx,lc:f3(lc),pay:{},swov:{c:cs,e,m:t.m,w:t.w,lc:f3(lc),usd:f3(lc*fx)},label:"Model sweep override: "+TR_NM[e]+" → HTL, "+mo+" ("+swCaseLab(cs)+"): "+(lc>0?ccy+" "+fk(lc)+"k":"no sweep"),note:"Your amount for this month-end sweep in this case (the dashboard computed "+fk(+t.usd||0)+"k USD when you set it). The other months are recalculated around it. Restore auto deletes it."})};
   const trSwSave=t=>St.items.some(it=>it.kind==="ic"&&it.week===doc.id&&it.ovr===t.key)?Promise.resolve(null):saveItem(trSw(t)).then(()=>St.items.find(it=>it.ovr===t.key&&it.week===doc.id));
   const trSw=t=>({id:newId("ic"),week:doc.id,kind:"ic",from:t.to,to:t.from,e:t.to,ccy:t.ccy||"USD",lc:f3(t.lc),fx:+t.fx||fxOf(t.ccy||"USD"),pay:{[t.w]:f3(t.usd)},ovr:t.key,label:"Forecast sweep removed: "+TR_NM[t.from]+" → "+TR_NM[t.to]+", week of "+dty(t.w),note:"Reverses the month-end sweep in the forecast"});
   if(e.target.closest("[data-trundo]")&&editable(doc)&&St.trLast){const it=St.trLast.it;St.trLast=null;saveItem(it).then(()=>toast("Transfer restored"),()=>{});return}
   const tdl=e.target.closest("[data-trdel]");if(tdl&&editable(doc)){const [id,iso]=tdl.dataset.trdel.split("|");const o=St.items.find(i=>i.id===id);if(!o)return;const ks=Object.keys(o.pay||{});St.trLast={doc:doc.id,it:JSON.parse(JSON.stringify(o)),iso:ks.length>1?iso:null};
     if(ks.length>1&&iso){const tot=ks.reduce((a,k)=>a+(+o.pay[k]||0),0),pay=Object.assign({},o.pay),v=+pay[iso]||0;delete pay[iso];const it={...o,pay,lc:o.lc&&tot?f3(o.lc*(tot-v)/tot):o.lc};saveItem(it).then(()=>toast("Removed for the week of "+dty(iso)+". Cash recalculated."),()=>{})}else delItem(id);return}
-  const tsx=e.target.closest("[data-trswx]");if(tsx&&editable(doc)){const t=trDec(tsx.dataset.trswx);trSwSave(t).then(()=>toast("Forecast sweep removed. Restore puts it back."),()=>{});return}
+  const tsx=e.target.closest("[data-trswx]");if(tsx&&editable(doc)&&trDec(tsx.dataset.trswx).auto){swOvSave(trDec(tsx.dataset.trswx),0).then(()=>toast("Sweep set to 0 for this month and case. Restore auto puts the computed sweep back."),()=>{});return}
+  if(tsx&&editable(doc)){const t=trDec(tsx.dataset.trswx);trSwSave(t).then(()=>toast("Forecast sweep removed. Restore puts it back."),()=>{});return}
   const tsw=e.target.closest("[data-trsw]");if(tsw&&editable(doc)){const t=trDec(tsw.dataset.trsw);St.trEdit=null;St.trPre={doc:doc.id,from:t.from,to:t.to,w:t.w,ccy:t.ccy,lc:t.lc,usd:t.usd,note:"",sw:t};trGo();return}
   const tbk=e.target.closest("[data-trbook]");if(tbk&&editable(doc)){const t=trDec(tbk.dataset.trbook);const fx=+t.fx||(t.ccy&&t.ccy!=="USD"&&+t.lc?t.usd/t.lc:fxOf(t.ccy||"USD"));if(St.items.some(i=>i.kind==="ic"&&i.week===doc.id&&i.src==="rec:"+t.w+":"+t.from+":"+t.to))return;
     saveItem({id:newId("ic"),week:doc.id,kind:"ic",from:t.from,to:t.to,e:t.from,ccy:t.ccy||"USD",lc:f3(t.ccy&&t.ccy!=="USD"?t.lc:t.usd),fx,pay:{[t.w]:f3(t.usd)},label:TR_NM[t.from]+" → "+TR_NM[t.to]+" transfer, "+(t.ccy||"USD")+" "+fk(t.ccy&&t.ccy!=="USD"?t.lc:t.usd)+"k",note:"Recommended transfer, booked",src:"rec:"+t.w+":"+t.from+":"+t.to}).then(()=>toast("Booked. You can edit or remove it on its line."),()=>{});return}
@@ -3754,6 +3797,9 @@ $("app").addEventListener("click",e=>{
   const tds=e.target.closest("[data-trdis]");if(tds&&editable(doc)){saveNote(doc,tds.dataset.trdis,"1");keepScroll(render);toast("Recommendation dismissed. The planner looks for the cash elsewhere; Restore it under the action plan.");return}
   const tud=e.target.closest("[data-trundis]");if(tud&&editable(doc)){saveNote(doc,tud.dataset.trundis,"");keepScroll(render);toast("Recommendation restored");return}
   const tra=e.target.closest("[data-tradd]");if(tra&&editable(doc)){const g=id=>document.getElementById(id).value;const from=g("tr-from"),to=g("tr-to"),w=g("tr-w"),ccy=g("tr-ccy"),amt=+g("tr-amt"),note=g("tr-note").trim();
+    const swA=!St.trEdit&&St.trPre&&St.trPre.doc===doc.id&&St.trPre.sw&&St.trPre.sw.auto?St.trPre.sw:null;
+    if(swA&&from===swA.from&&to===swA.to&&w===swA.w){if(!(amt>=0)||ccy!==(swA.ccy||"USD")){status("err",ccy!==(swA.ccy||"USD")?"Keep the entity's currency ("+(swA.ccy||"USD")+") for its sweep":"Enter an amount of zero or more");return}
+      St.trPre=null;swOvSave(swA,amt).then(()=>toast(amt>0?"Your amount is kept for this month; the other months were recalculated.":"No sweep this month; the other months were recalculated."),()=>{});return}
     if(from===to||!(amt>0)){status("err",from===to?"From and To must be different entities":"Enter an amount above zero");return}
     const o=St.trEdit?St.items.find(i=>i.id===St.trEdit&&i.week===doc.id):null,fx=o&&o.ccy===ccy&&+o.fx>0?+o.fx:fxOf(ccy),pre=!o&&St.trPre&&St.trPre.doc===doc.id?St.trPre:null,fxP=pre&&pre.ccy===ccy&&ccy!=="USD"&&+pre.lc?pre.usd/pre.lc:0;
     const fx2=fxP||fx,mk=base=>({...(base||{}),id:base?base.id:newId("ic"),week:doc.id,kind:"ic",from,to,e:from,ccy,lc:f3(amt),fx:fx2,pay:{[w]:f3(amt*fx2)},label:TR_NM[from]+" → "+TR_NM[to]+" transfer, "+ccy+" "+fk(amt)+"k",note});
@@ -3762,6 +3808,7 @@ $("app").addEventListener("click",e=>{
     const fail=undo=>()=>{Promise.resolve(undo&&undo()).catch(()=>{}).then(()=>{St.trEdit=keep.e;St.trEditW=keep.w;St.trPre=keep.p;render();status("err","Could not save the transfer: nothing was changed, try again")})};
     if(o&&ks.length>1){const tot=ks.reduce((a,k)=>a+(+o.pay[k]||0),0),pay=Object.assign({},o.pay),v=+pay[ew]||0;delete pay[ew];const orig=JSON.parse(JSON.stringify(o));
       saveItem({...o,pay,lc:o.lc&&tot?f3(o.lc*(tot-v)/tot):o.lc}).then(()=>saveItem({...mk(null),note:note||o.note||""}).catch(e=>{fail(()=>saveItem(orig))();throw null}),e=>{if(e!==null)fail()()}).catch(()=>{});return}
+    if(pre&&pre.sw&&pre.sw.auto){swOvSave(pre.sw,0).then(()=>saveItem({...mk(null),note:note||"Replaces the model sweep of this month"}),()=>fail()()).catch(()=>{});return}
     if(pre&&pre.sw){trSwSave(pre.sw).then(rv=>saveItem({...mk(null),note:note||"Replaces the forecast sweep"}).catch(()=>{fail(()=>rv&&delItem(rv.id))();throw null}),()=>fail()()).catch(()=>{});return}
     saveItem(mk(o)).catch(()=>{});return}
   const npa=e.target.closest("[data-nxpadd]");if(npa&&editable(doc)){const t=nxRead(doc);const lw=t.pays.length?t.pays[t.pays.length-1].w:doc.weeks[0];t.pays.push({amt:0,w:doc.weeks.includes(wkAdd(lw,1))?wkAdd(lw,1):lw});St.nxDraft={doc:doc.id,t};render();return}

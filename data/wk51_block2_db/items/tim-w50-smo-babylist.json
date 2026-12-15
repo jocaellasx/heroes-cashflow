@@ -1,0 +1,15 @@
+{
+  "amt": 47.78,
+  "e": "SMO",
+  "fcw": "",
+  "id": "tim-w50-smo-babylist",
+  "kind": "tim",
+  "label": "Babylist (dropship) receipt",
+  "note": "48k forecast in WK49, not received.",
+  "pay": {},
+  "sec": "cobros",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "w": "",
+  "week": "2026-12-07"
+}

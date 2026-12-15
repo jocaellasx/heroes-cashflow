@@ -1,0 +1,20 @@
+{
+  "id": "ic-mesw-bob-2027-05-31-bleed-w50",
+  "week": "2026-12-07",
+  "kind": "ic",
+  "from": "BOB",
+  "to": "HTL",
+  "e": "BOB",
+  "ccy": "USD",
+  "fx": 1.0,
+  "lc": 100,
+  "pay": {
+    "2027-05-31": 100.0
+  },
+  "src": "mesw",
+  "scen": "nosale",
+  "hscen": "bleed",
+  "by": "Claude",
+  "label": "Boba \u2192 HTL month-end sweep, USD 100k (Amazon bleed-down)",
+  "note": "Joanna 10 Dec: recalculated per case after every change; keeps the entity at or above its minimum in every later week; no sweep under 50k."
+}

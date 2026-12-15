@@ -1,0 +1,23 @@
+{
+  "by": "Claude",
+  "ccy": "USD",
+  "e": "TUT",
+  "eline": {
+    "cat": "log",
+    "idx": 17,
+    "label": "Car Expenses"
+  },
+  "fx": 1,
+  "id": "eln-eom-tut-log-17-2027-02",
+  "kind": "adj",
+  "label": "Car Expenses · TUT (typed, week of 2027-02-22)",
+  "lc": -3.25,
+  "line": "eadj",
+  "mode": "man",
+  "note": "Formula fix: monthly payment on day 30/31 never fell in 2027-02 (the model's EOMONTH+day skips short months). Paid on the last day of the month.",
+  "pay": {},
+  "sec": "log",
+  "val": -3.25,
+  "w": "2027-02-22",
+  "week": "2026-12-07"
+}

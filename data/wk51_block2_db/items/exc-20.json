@@ -1,0 +1,12 @@
+{
+  "cat": "Sanlucar fees",
+  "e": "HTL",
+  "id": "exc-20",
+  "kind": "exc",
+  "label": "Deal legal",
+  "pay": {
+    "2027-02-01": -446
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

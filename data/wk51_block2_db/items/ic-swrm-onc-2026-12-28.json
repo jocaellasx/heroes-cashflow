@@ -1,0 +1,17 @@
+{
+  "ccy": "USD",
+  "e": "HTL",
+  "from": "HTL",
+  "fx": 1,
+  "id": "ic-swrm-onc-2026-12-28",
+  "kind": "ic",
+  "label": "Forecast sweep removed: Onco → HTL, week of 2026-12-28",
+  "lc": 1136.28,
+  "note": "Replaced by the weekly sweep (Joanna 7 Dec)",
+  "ovr": "sw|ONC|HTL|2026-12-28",
+  "pay": {
+    "2026-12-28": 1136.28
+  },
+  "to": "ONC",
+  "week": "2026-12-07"
+}

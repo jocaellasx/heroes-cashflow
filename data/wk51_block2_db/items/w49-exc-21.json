@@ -1,0 +1,11 @@
+{
+  "cat": "Sanlucar fees",
+  "e": "HTL",
+  "id": "w49-exc-21",
+  "kind": "exc",
+  "label": "Insurance",
+  "pay": {
+    "2026-12-28": -100
+  },
+  "week": "2026-11-30"
+}

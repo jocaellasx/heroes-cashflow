@@ -1,0 +1,23 @@
+{
+  "by": "Claude",
+  "ccy": "USD",
+  "e": "SMO",
+  "eline": {
+    "cat": "opex",
+    "idx": 10,
+    "label": "BLUEB001 Bluebird Group LLC"
+  },
+  "fx": 1,
+  "id": "eln-eom-smo-opex-10-2027-02",
+  "kind": "adj",
+  "label": "BLUEB001 Bluebird Group LLC · SMO (typed, week of 2027-02-22)",
+  "lc": -30,
+  "line": "eadj",
+  "mode": "man",
+  "note": "Formula fix: monthly payment on day 30/31 never fell in 2027-02 (the model's EOMONTH+day skips short months). Paid on the last day of the month.",
+  "pay": {},
+  "sec": "opex",
+  "val": -30,
+  "w": "2027-02-22",
+  "week": "2026-12-07"
+}

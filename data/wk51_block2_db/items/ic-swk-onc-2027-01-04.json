@@ -1,0 +1,17 @@
+{
+  "ccy": "USD",
+  "e": "ONC",
+  "from": "ONC",
+  "fx": 1,
+  "id": "ic-swk-onc-2027-01-04",
+  "kind": "ic",
+  "label": "Onco → HTL weekly sweep, USD 60k",
+  "lc": 60,
+  "note": "Weekly sweep (Joanna 7 Dec): keeps 200k plus the next 4 weeks of payments, and never less than what it still has to pay to June; replaces the month-end sweeps",
+  "pay": {
+    "2027-01-04": 60
+  },
+  "src": "swk",
+  "to": "HTL",
+  "week": "2026-12-07"
+}

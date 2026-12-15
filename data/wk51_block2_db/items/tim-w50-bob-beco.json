@@ -1,0 +1,15 @@
+{
+  "amt": 34.87,
+  "e": "BOB",
+  "fcw": "",
+  "id": "tim-w50-bob-beco",
+  "kind": "tim",
+  "label": "Beco receipts",
+  "note": "35k forecast in WK49, not received. WK50 has Beco every two weeks from 14 Dec; this one is not in it.",
+  "pay": {},
+  "sec": "cobros",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "w": "",
+  "week": "2026-12-07"
+}
