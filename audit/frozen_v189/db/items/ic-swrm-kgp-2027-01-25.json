@@ -1,0 +1,17 @@
+{
+  "ccy": "USD",
+  "e": "HTL",
+  "from": "HTL",
+  "fx": 1,
+  "id": "ic-swrm-kgp-2027-01-25",
+  "kind": "ic",
+  "label": "Forecast sweep removed: KG Physio → HTL, week of 2027-01-25",
+  "lc": 12.92,
+  "note": "Replaced by the weekly sweep (Joanna 7 Dec)",
+  "ovr": "sw|KGP|HTL|2027-01-25",
+  "pay": {
+    "2027-01-25": 12.92
+  },
+  "to": "KGP",
+  "week": "2026-12-07"
+}

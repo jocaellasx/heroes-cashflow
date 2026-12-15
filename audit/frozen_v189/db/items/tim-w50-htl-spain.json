@@ -1,0 +1,18 @@
+{
+  "amt": -32.9,
+  "e": "HTL",
+  "fcw": "",
+  "id": "tim-w50-htl-spain",
+  "kind": "tim",
+  "label": "Spain payroll claim (pre-settled)",
+  "note": "In the WK49 forecast, not seen in the bank. Not in the WK50 forecast.",
+  "pay": {
+    "2026-12-07": -32.9
+  },
+  "sec": "one",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "updatedAt": 1796639501048,
+  "w": "2026-12-07",
+  "week": "2026-12-07"
+}

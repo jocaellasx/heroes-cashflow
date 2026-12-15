@@ -1,0 +1,15 @@
+{
+  "amt": -30.1,
+  "e": "ILT",
+  "fcw": "2026-12-14",
+  "id": "tim-w50-ilt-mondiale",
+  "kind": "tim",
+  "label": "Mondiale freight paid 30 Nov",
+  "note": "30k paid in WK49. WK50 has Mondiale −103k on 14 Dec: if this was part of it, take it out there (or type the remaining amount).",
+  "pay": {},
+  "sec": "log",
+  "src": "recon WK49",
+  "type": "early",
+  "w": "",
+  "week": "2026-12-07"
+}

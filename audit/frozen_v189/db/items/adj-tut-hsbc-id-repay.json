@@ -1,0 +1,87 @@
+{
+  "ccy": "GBP",
+  "e": "TUT",
+  "fx": 1.31015,
+  "id": "adj-tut-hsbc-id-repay",
+  "idf": {
+    "bal": 845,
+    "cat": "cobros",
+    "ccy": "GBP",
+    "fx": 1.31015,
+    "lines": [
+      {
+        "idx": 8,
+        "label": "SMYTH001 Smyths Toys HQ UC : SMYTH002 Smyths Toys HQ UC (FOB)"
+      },
+      {
+        "idx": 12,
+        "label": "ARGOS001 Argos Limited : ARGOS002 Argos Limited Dropship"
+      },
+      {
+        "idx": 13,
+        "label": "BOOTS001 The Boots Company Ltd : BOOTS002 BOOTS UK LTD"
+      },
+      {
+        "idx": 14,
+        "label": "ASDAS002 Asda Stores Ltd"
+      },
+      {
+        "idx": 15,
+        "label": "DUNEL001 Dunelm (Soft Furnishings) Ltd"
+      },
+      {
+        "idx": 16,
+        "label": "SHOPD001 SHOP DIRECT HOME SHOPPING LTD"
+      },
+      {
+        "idx": 17,
+        "label": "COSTC001 Costco Online UK Ltd ID"
+      },
+      {
+        "idx": 18,
+        "label": "JOHNL002 John Lewis Partnership"
+      },
+      {
+        "idx": 19,
+        "label": "HALFO001 Halfords Ltd : HALFO002 Halfords Ltd"
+      },
+      {
+        "idx": 20,
+        "label": "NEXTP001 Next PLC"
+      },
+      {
+        "idx": 21,
+        "label": "ROBER002 Robert Dyas Holdings Ltd"
+      },
+      {
+        "idx": 25,
+        "label": "Ireland"
+      },
+      {
+        "idx": 27,
+        "label": "NATUR001 Natural Baby Shower Ltd - Dropship"
+      },
+      {
+        "idx": 28,
+        "label": "JOHNW001 John Winstanley & Co T/A Winstanleys Pramworld : JOHNW100 John Winstanley & Co T/A Winstanleys Pramworld - Store"
+      },
+      {
+        "idx": 29,
+        "label": "JOHNW001 John Winstanley & Co T/A Winstanleys Pramworld"
+      },
+      {
+        "idx": 30,
+        "label": "Key Indie"
+      }
+    ]
+  },
+  "kind": "adj",
+  "label": "Tutti Bambini · HSBC ID facility repayment (from financed collections)",
+  "line": "hsbc-id-repayment",
+  "mode": "idf",
+  "nline": "HSBC ID facility · repayment",
+  "note": "Claude, 4 Dec: GBP 845k ID balance (Ryan WC 02/12, taken as after the 2 Dec draw) repaid from each week's financed collections (Inv. Fin. = Y: Smyths, Nationals except Tesco and Wayfair, Ireland, Key Independents) until it is 0. Recalculates when those lines change. Same logic as TUT row 109 in the corrected Excel.",
+  "pay": {},
+  "sec": "pos",
+  "week": "2026-11-30"
+}

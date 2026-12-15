@@ -1,0 +1,15 @@
+{
+  "amt": 13.1,
+  "e": "ONC",
+  "fcw": "",
+  "id": "tim-w50-onc-vat",
+  "kind": "tim",
+  "label": "ONC VAT refund",
+  "note": "13k forecast in WK49, not received. The 13k on 4 Jan in WK50 is the January refund (it repeats on 1 Feb), so this one is not in the forecast.",
+  "pay": {},
+  "sec": "tax",
+  "src": "recon WK49",
+  "type": "unpaid",
+  "w": "",
+  "week": "2026-12-07"
+}

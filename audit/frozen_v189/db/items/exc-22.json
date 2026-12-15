@@ -1,0 +1,12 @@
+{
+  "cat": "Sanlucar fees",
+  "e": "HTL",
+  "id": "exc-22",
+  "kind": "exc",
+  "label": "Tax due diligence Asset deal",
+  "pay": {
+    "2026-11-30": -13
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

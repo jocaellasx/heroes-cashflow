@@ -1,0 +1,24 @@
+{
+  "id": "ic-nos27-htl-onc-w50",
+  "week": "2026-12-07",
+  "kind": "ic",
+  "by": "Claude",
+  "from": "HTL",
+  "to": "ONC",
+  "e": "HTL",
+  "ccy": "USD",
+  "fx": 1,
+  "scen": "nosale",
+  "label": "HTL \u2192 Onco: cash to keep 200k (Hold & grow), USD 760k (removed 10 Dec)",
+  "pay": {},
+  "note": "Joanna 8 Dec 'tienes que cambiar las intercompanies'. No-sale view only. Her model's month-end sweeps Onco \u2192 HTL are fixed amounts and don't see the 2027 New POs added the same day, so Onco went below its 200k minimum. HTL sends cash back in the week the shortfall starts, enough to keep 200k until the next month-end sweep (net, the sweeps are smaller or reversed). Group cash unchanged. Recalculate each roll-forward. 9 Dec (Joanna \"arregla las ICs\"): one transfer in the week ONC first drops below 200k, enough to stay \u2265200k to Dec 2027.",
+  "lc": 0,
+  "hscen": "hold",
+  "disabled": {
+    "pay": {
+      "2027-07-26": 760
+    },
+    "why": "Joanna 10 Dec 'barridos y fondeos eficientes': HTL\u2192Onco funding in the same weeks as Onco sweeps to HTL removed; sweeps/fundings recalculated per case.",
+    "lc": 760
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "cat": "Funding",
+  "e": "HTL",
+  "id": "upl-mx7c13wlaslw",
+  "inc": false,
+  "kind": "upl",
+  "label": "Postpone all CH Payments",
+  "lik": "High",
+  "note": "Postpone all CH Payments",
+  "paid": false,
+  "pay": {
+    "2026-12-28": 826,
+    "2027-01-25": -826
+  },
+  "removed": false,
+  "updatedAt": 1796371929335,
+  "week": "2026-11-30"
+}

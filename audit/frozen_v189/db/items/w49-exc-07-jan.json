@@ -1,0 +1,18 @@
+{
+  "cat": "AlixPartners",
+  "ccy": "GBP",
+  "e": "HTL",
+  "fx": 1.31015,
+  "id": "w49-exc-07-jan",
+  "kind": "exc",
+  "label": "AlixPartners · paid in January",
+  "lcpay": {
+    "2027-01-18": -352.546
+  },
+  "note": "GBP 352,545.54 incl. VAT: invoices 90131243 (27 Jul–26 Aug fees), 90136078 (Lender education), 90142416 (IT carve-out support, new). Paid in January (Joanna, 3 Dec); week of 18 Jan assumed.",
+  "pay": {
+    "2027-01-18": -461.888
+  },
+  "updatedAt": 1796403000000,
+  "week": "2026-11-30"
+}

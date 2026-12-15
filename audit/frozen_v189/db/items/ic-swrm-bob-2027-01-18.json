@@ -1,0 +1,17 @@
+{
+  "ccy": "USD",
+  "e": "HTL",
+  "from": "HTL",
+  "fx": 1,
+  "id": "ic-swrm-bob-2027-01-18",
+  "kind": "ic",
+  "label": "Forecast sweep removed: Boba → HTL, week of 2027-01-18",
+  "lc": 1124.9,
+  "note": "Replaced by the weekly sweep (Joanna 7 Dec)",
+  "ovr": "sw|BOB|HTL|2027-01-18",
+  "pay": {
+    "2027-01-18": 1124.9
+  },
+  "to": "BOB",
+  "week": "2026-12-07"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "w50-exc-transition-sev",
+  "week": "2026-12-07",
+  "kind": "exc",
+  "by": "Claude",
+  "cat": "Other",
+  "e": "HTL",
+  "label": "Severance payments \u00b7 transition team",
+  "pay": {
+    "2027-06-28": -48
+  },
+  "scen": "both",
+  "note": "Joanna 10 Dec: in every case, June 2027 (w/c 28 Jun)."
+}

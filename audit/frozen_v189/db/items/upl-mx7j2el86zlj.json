@@ -1,0 +1,18 @@
+{
+  "cat": "Funding",
+  "e": "HTL",
+  "id": "upl-mx7j2el86zlj",
+  "inc": false,
+  "kind": "upl",
+  "label": "Postpone hedge",
+  "lik": "Medium",
+  "note": "",
+  "paid": false,
+  "pay": {
+    "2026-12-14": 3700,
+    "2027-02-15": -3700
+  },
+  "removed": false,
+  "updatedAt": 1796395592417,
+  "week": "2026-11-30"
+}

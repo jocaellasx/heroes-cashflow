@@ -1,0 +1,11 @@
+{
+  "cat": "CH Fees",
+  "e": "HTL",
+  "id": "w49-exc-05",
+  "kind": "exc",
+  "label": "Crayhill STB Recharge",
+  "pay": {
+    "2026-12-28": -291
+  },
+  "week": "2026-11-30"
+}

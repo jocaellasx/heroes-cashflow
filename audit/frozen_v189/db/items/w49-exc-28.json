@@ -1,0 +1,38 @@
+{
+  "cat": "Nexxus proceeds",
+  "e": "KGP",
+  "id": "w49-exc-28",
+  "kind": "exc",
+  "label": "Nexxus holdback / not yet scheduled, KG Physio",
+  "note": "Total consideration less the scheduled payments, generated from the deal terms in the Nexxus tab.",
+  "nxt": {
+    "hbW": "2027-02-22",
+    "inst": {
+      "amt": 3500,
+      "every": 1,
+      "n": 4,
+      "w1": "2027-01-25"
+    },
+    "pays": [
+      {
+        "amt": 3400,
+        "w": "2027-01-11"
+      },
+      {
+        "amt": 1700,
+        "w": "2027-01-18"
+      }
+    ],
+    "role": "hold",
+    "shares": {
+      "BOB": 0.35027685777355144,
+      "KGP": 0.24488827361526838,
+      "ONC": 0.40483486861118023
+    },
+    "total": 9768.373
+  },
+  "pay": {
+    "2027-02-22": 286.121
+  },
+  "week": "2026-11-30"
+}

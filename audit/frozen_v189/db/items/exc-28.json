@@ -1,0 +1,12 @@
+{
+  "cat": "Nexxus proceeds",
+  "e": "KGP",
+  "id": "exc-28",
+  "kind": "exc",
+  "label": "Second payment, United States - KG Physio",
+  "pay": {
+    "2027-02-15": 1437.096
+  },
+  "updatedAt": 1764493200000,
+  "week": "2026-11-16"
+}

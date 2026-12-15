@@ -1,0 +1,24 @@
+{
+  "id": "ic-nos27-htl-kgp-w50",
+  "week": "2026-12-07",
+  "kind": "ic",
+  "by": "Claude",
+  "from": "HTL",
+  "to": "KGP",
+  "e": "HTL",
+  "ccy": "USD",
+  "fx": 1,
+  "scen": "nosale",
+  "label": "HTL \u2192 KG Physio: cash to keep 200k (Hold & grow), USD 220k (removed 10 Dec)",
+  "pay": {},
+  "note": "Joanna 8 Dec 'tienes que cambiar las intercompanies'. No-sale view only. Her model's month-end sweeps KG Physio \u2192 HTL are fixed amounts and don't see the 2027 New POs added the same day, so KG Physio went below its 200k minimum. HTL sends cash back in the week the shortfall starts, enough to keep 200k until the next month-end sweep (net, the sweeps are smaller or reversed). Group cash unchanged. Recalculate each roll-forward. 9 Dec (Joanna \"arregla las ICs\"): one transfer in the week KGP first drops below 200k, enough to stay \u2265200k to Dec 2027.",
+  "lc": 0,
+  "hscen": "hold",
+  "disabled": {
+    "pay": {
+      "2027-06-28": 220
+    },
+    "why": "Joanna 10 Dec 'barridos y fondeos eficientes': HTL\u2192KG Physio funding in the same weeks as KG Physio sweeps to HTL removed; sweeps/fundings recalculated per case.",
+    "lc": 220
+  }
+}
