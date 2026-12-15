@@ -17,3 +17,7 @@ Plan:
 ## Run
 cd /tmp/stk/sc && OUT=<dir> NODE_PATH=$(npm root -g) node engine/run_cases.js data/wk51_live_db engine/page_with_hooks.html
 Baseline (baseline/wk51_v189) Dec27 group: Base off 11,973 / Up off 12,662 / Base on 10,209 / Up on 9,820 / Down 8,258 = live dashboard v189.
+
+## Dashboard (artifact)
+Live dashboard: https://claude.ai/artifact/4AAcbVYEHsxtyaN2hrV3BQ (slug 199308d9-30ab-4b5a-b51c-3319e0a7b1d3, title "Heroes Cash Flow", shared public).
+To update it a session needs the claude-artifacts tools (publish_files / db_write). Every publish: shared_live "public", artifact_title "Heroes Cash Flow", base_version = live version. NEVER publish without Joanna's explicit OK.
