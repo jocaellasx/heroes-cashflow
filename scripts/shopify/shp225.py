@@ -3,6 +3,12 @@ ILT Shopify loan repaid at 22.5% of ILT D2C collections INCL. GST (Collections D
 Args: CASEDIR (run with weekly lines hook) SRC_DB DST_DB"""
 import json,sys,os,shutil,copy
 CASEDIR,SRC,DST=sys.argv[1:4]
+def _safe_dst(dst):
+  # only ever (re)creates a NEW candidate copy under data/; refuses anything else (never the live db, never outside the repo)
+  a=os.path.realpath(dst);root=os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','data'))
+  if not a.startswith(root+os.sep) or not os.path.basename(a).startswith('wk') or 'candidate' not in os.path.basename(a):
+    raise SystemExit('refusing to write '+dst+': destination must be data/wk*candidate*_db')
+_safe_dst(DST)
 if os.path.exists(DST): shutil.rmtree(DST)
 shutil.copytree(SRC,DST)
 def d2c(c):

@@ -1,11 +1,17 @@
 # Joanna 16 Dec: Downside Q1 2027 (4 Jan-29 Mar) = Q1 2026 actual x (Jul-Oct 2026 / Jul-Oct 2025) revenue (Portfolio Dashboard actuals, GBP);
 # + Baby Bunting 300k AUD moved from Q1 to Apr-Dec 2027 (Richard), all cases.
 import json,shutil,sys,os
-R='/home/user/heroes-cashflow'
+R=os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 src,dst=sys.argv[1],sys.argv[2]
+def _safe_dst(dst):
+  # only ever (re)creates a NEW candidate copy under data/; refuses anything else (never the live db, never outside the repo)
+  a=os.path.realpath(dst);root=os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','data'))
+  if not a.startswith(root+os.sep) or not os.path.basename(a).startswith('wk') or 'candidate' not in os.path.basename(a):
+    raise SystemExit('refusing to write '+dst+': destination must be data/wk*candidate*_db')
+_safe_dst(dst)
 if os.path.exists(dst): shutil.rmtree(dst)
 shutil.copytree(src,dst)
-eb=json.load(open('/tmp/audB/ebe27.json'))
+eb=json.load(open(os.environ.get('EBE27',R+'/inputs/ebe/ebe27.json')))
 d=json.load(open(R+'/baseline/wk51_candidate7_no3pl/case_Downside.json'))
 w=d['weekly']['weeks'];E=d['weekly']['entities']
 rows={r['k']:r['v'] for r in d['ebitda_to_cash']['rows']};cols=d['ebitda_to_cash']['ents']
