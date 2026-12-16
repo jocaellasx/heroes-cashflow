@@ -19,7 +19,7 @@ Design (deliberately NOT a translation of the page's C()/scenDoc()/elPays()):
     Group = sum of the entities.  Nothing is taken from the model's stored eop/bop/net (they are only checked).
 The places where the JS had to be read to learn what a field MEANS are listed in SEMANTICS_FROM_JS.
 """
-import json, os, sys, glob, copy, datetime as dt
+import json, math, os, sys, glob, copy, datetime as dt
 from collections import defaultdict
 
 ENTS = ["TUT", "ILT", "SMO", "ONC", "KGP", "BOB", "HTL"]
@@ -388,9 +388,67 @@ def periods(R, W):
     return out
 
 
+# ----------------------------------------------------------------------------------------------- auto sweeps (16 Dec)
+# Dashboard v190+ computes the month-end sweeps itself (AUTO_SW_FROM = WK51). The frozen v189 page did not: tests.py sets AUTO_SW = False.
+AUTO_SW = os.environ.get("C_AUTO_SW", "1") == "1"
+
+
+def auto_sweeps(res, D):
+    """Independent implementation of the month-end sweep rule (RULES.md, Joanna 8 Dec / questionnaire 2.1):
+    1) her model's own intercompany lines (category 'ic' of the entity lines) are taken out;
+    2) at every month-end week (from week 1), each entity except HTL and TUT sweeps to HTL
+       floor((lowest later pre-sweep closing - sweeps already made - minimum) / fx / 10) * 10 in its currency,
+       only if >= 50k USD; never after a 'close' sweep of that entity; minimum 200k (SMO 250k)."""
+    L = res["ledger"]; W = L.W; n = len(W); E = res["lines"]
+    for e in ENTS:
+        ic = (E.get(e) or {}).get("cats", {}).get("ic")
+        if ic:
+            for i in range(n):
+                v = float(ic[i] or 0)
+                if abs(v) > 1e-9:
+                    L.add(e, i, "ic", "her model IC taken out", "sys-icx", e, -v)
+    R = roll(res)
+    me = [i for i in range(1, n) if i == n - 1 or W[i + 1][:7] != W[i][:7]]
+    emin = float((D["settings"] or {}).get("entityMin") or 200)
+    fxs = {e: float(((D["ed"].get("entities") or {}).get(e) or {}).get("fx") or 1) for e in ENTS}
+    out = {}
+    for e in ENTS:
+        if e in ("HTL", "TUT"):
+            continue
+        mn = max(250.0, emin) if e == "SMO" else emin
+        fx = fxs[e] or 1.0
+        p = R["entities"][e]["closing"]
+        ci = n
+        for it in D["items"]:
+            if it.get("kind") == "ic" and it.get("src") == "close" and it.get("from") == e and it["id"] in res["visible"]:
+                for w, v in (it.get("pay") or {}).items():
+                    if w in W and float(v or 0) and W.index(w) < ci:
+                        ci = W.index(w)
+        end = min(n - 1, ci)
+        suf = [float("inf")] * n
+        for i in range(end, -1, -1):
+            suf[i] = min(p[i], suf[i + 1] if i < end else float("inf"))
+        done = 0.0
+        for k in me:
+            if k >= ci:
+                continue
+            room = suf[k] - done - mn
+            lc = math.floor(room / fx / 10) * 10 if room > 0 else 0
+            if lc * fx < 50:
+                continue
+            u = round(lc * fx * 1000) / 1000
+            done += u
+            L.add(e, k, "ic", "auto sweep to HTL", "sys-sw", e, -u)
+            L.add("HTL", k, "ic", "auto sweep from " + e, "sys-sw", e, u)
+            out.setdefault(e, {})[W[k]] = u
+    return out
+
+
 def run_case(D, case, **kw):
     res = build(D, case, **kw)
+    sweeps = auto_sweeps(res, D) if AUTO_SW else {}
     R = roll(res)
+    R["sweeps"] = sweeps
     R["periods"] = periods(R, D["weeks"])
     R["visible"] = res["visible"]
     R["eline_unmatched"] = res["eline_unmatched"]

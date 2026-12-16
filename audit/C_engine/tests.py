@@ -10,6 +10,7 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine as G
+G.AUTO_SW = False  # frozen v189 page has no dashboard-computed sweeps
 
 DB = os.path.join(HERE, "..", "frozen_v189", "db")
 TMP = "/tmp/audC"
