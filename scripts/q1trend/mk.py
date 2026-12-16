@@ -10,7 +10,7 @@ d=json.load(open(R+'/baseline/wk51_candidate7_no3pl/case_Downside.json'))
 w=d['weekly']['weeks'];E=d['weekly']['entities']
 rows={r['k']:r['v'] for r in d['ebitda_to_cash']['rows']};cols=d['ebitda_to_cash']['ents']
 q1=[x for x in w if '2027-01-04'<=x<='2027-03-29'];iy=[i for i,x in enumerate(w) if x.startswith('2027')]
-A={'TUT':6816.0,'ILT':3392.0,'SMO':1571.0}  # GBP k, Q1-26 actual x YoY Jul-Oct (backtest/data/pd2026)
+A={'TUT':6816.0,'ILT':3392.0,'SMO':2727.0}  # SMO: Joanna 16 Dec 14:53 'déjalo como la tendencia de 2026 en octubre' (2025 drop exaggerated by the lounger loss) = Jul-Oct 2026 actual monthly average x 3  # GBP k, Q1-26 actual x YoY Jul-Oct (backtest/data/pd2026)
 FX=1.2935
 SPL={'TUT':{'cobros':[{"el":"Tutti.com","oc":0,"cl":"d2c-collections","sh":1}],'log':[{"cl":"tut-fulfilment","el":"Fulfilment","oc":0,"sh":1}],'mkt':[{"el":"Marketing - Meta","oc":0,"cl":"marketing-d2c","sh":1}]},
      'ILT':{'cobros':[{"el":"Collections D2C","oc":0,"cl":"d2c-collections","sh":1}],'log':[{"el":"CRL Pick & Pack","oc":0,"cl":"ilt-fulfilment","sh":1}],'mkt':[{"el":"SEM Media Costs","oc":0,"cl":"marketing-d2c","sh":1}]},
@@ -29,7 +29,7 @@ for e,a in A.items():
   k=sum(B['cobros'][i] for i in iy)/rev
   qc=sum(B['cobros'][w.index(x)] for x in q1); tgt=a*FX*k; f=tgt/qc
   summ[e]=dict(k=round(k,3),q1=round(qc,1),target=round(tgt,1),f=round(f,4))
-  note=(f"Joanna 16 Dec ('el primer trimestre no es budget… tiene que seguir el trend de 2026, y el trend no puede ser el forecast'; card: Q1 2026 x tendencia jul-oct). "
+  note=(("SMO: Joanna 16 Dec 14:53, 2026 trend as of October, not vs 2025 (lounger loss distorts 2025): Q1 2027 = Jul-Oct 2026 actual average 909k GBP/month x 3. " if e=='SMO' else "")+f"Joanna 16 Dec ('el primer trimestre no es budget… tiene que seguir el trend de 2026, y el trend no puede ser el forecast'; card: Q1 2026 x tendencia jul-oct). "
         f"Q1 2027 net revenue = Q1 2026 actual x (Jul-Oct 2026 / Jul-Oct 2025 actual), Portfolio Dashboard GBP = {a:.0f}k GBP; x {FX} x cash/revenue ratio of this case FY27 ({k:.3f}) = {tgt:.0f} USD k "
         f"vs {qc:.0f} before -> factor {f:.3f} on every week 4 Jan-29 Mar 2027 (collections; fulfilment and marketing scaled by the same factor as variable costs). Purchases unchanged (placed POs).")
   for sec in ('cobros','log','mkt'):
