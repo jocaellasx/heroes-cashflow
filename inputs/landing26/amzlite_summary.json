@@ -1,0 +1,1353 @@
+{
+ "source": "artifact 55791e2f Amazon Lite FY27 scenarios (computed by running the page's own JS functions in node: pl/agg27/ebitda/entData/entMonth)",
+ "units": "absolute currency units (not k). USD native; GBP = USD / fx 1.342630597",
+ "scope": "Amazon brands only: Boba (BOB), Baby Uma (BUG), Trunki (TRU), Buzz (BUZ). Entities: ONC = Baby Uma + Trunki, KGP = Buzz, BOB = Boba. Tutti Bambini appears only as 'Tutti Bambini in the entity' PC3 inside ONC and BOB.",
+ "ebitda_definitions": {
+  "scenarios_tab_ALL": "EBITDA = PC3 (net revenue + COGS + commission + fulfilment + FBA + marketing) + Beau opex (3PL & Warehouse 716k USD at 43.1m NR scaled with revenue; other lines fixed; incl. 500k central overheads buffer). Below-the-line items (corporate support, severance, incentives) excluded. Only computed for 'Amazon brands' total, not per brand.",
+  "entities_tab": "EBITDA in the entity = Amazon-brand PC3 + Tutti Bambini PC3 in that entity + Logistics & 3PL paid in entity (Downside cashflow) + Opex paid in entity (Downside). Total EBITDA = sum of entity EBITDA + Beau opex ('opex outside the entities').",
+  "fy26_actual": "Jan-Nov actual + Dec RF (CIM 4+8); opex = dashboard EBITDA excl. group cost lines; central salaries/overheads/leases excluded."
+ },
+ "scenario_assumptions": {
+  "Budget best case": "Worst case with 10% team cut instead of 20%: all P&L to PC3 x1.125, 3PL scales with NR; static, no ledger, no per-entity split.",
+  "Budget worst case": "All SKUs restocked; FY26 NR x NetSuite 2026 trend less 20% team cut (vs budget Boba -26%, Baby Uma -22%, Buzz -36%, Trunki -20%); Amazon fulfilment fees +5%.",
+  "Top 100": "Only top 100 SKUs per brand restocked from April; tail sells through existing stock/open POs; 50% listing-impact loss on mixed families.",
+  "Top 50": "As Top 100 with top 50 SKUs per brand.",
+  "Top 20": "As Top 100 with top 20 SKUs per brand.",
+  "Original budget": "Benchmark: FY27 budget as submitted (Consolidated 70), before revenue cut and fee rise; PC3 only, no EBITDA."
+ },
+ "results": {
+  "usd": {
+   "FY26_actual_ALL": {
+    "nr": 48240819,
+    "pc3": 8915723,
+    "opex": -3576689,
+    "ebitda": 5339034
+   },
+   "best_ALL": {
+    "nr": 41417838,
+    "pc3": 8241317,
+    "opex": -2419581,
+    "ebitda": 5821736,
+    "btl": -60000
+   },
+   "orig_ALL": {
+    "nr": 50908850,
+    "pc3": 10709066,
+    "note": "no EBITDA shown on page"
+   },
+   "Budget worst case": {
+    "ALL": {
+     "nr": 36815856,
+     "pc3": 7325615,
+     "opex_beau": -2343174,
+     "ebitda_scen_tab": 4982441,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -611255
+      ],
+      [
+       "Salaries",
+       -825000
+      ],
+      [
+       "Professional & Consultancy",
+       -50000
+      ],
+      [
+       "Audit & Tax Compliance",
+       -25000
+      ],
+      [
+       "Other Non-allocated COGS",
+       -60000
+      ],
+      [
+       "Systems & Software",
+       -138400
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -100000
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -6000
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -27519
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -500000
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 3631579,
+     "pc3_monthly": [
+      539380,
+      576592,
+      623505,
+      620457,
+      623624,
+      648655,
+      639788,
+      643348,
+      613397,
+      567719,
+      607477,
+      621588
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 16039940,
+      "amz_pc3": 2889677,
+      "tutti_nr": 1002625,
+      "tutti_pc3": 160868,
+      "log_3pl_downside": -412100,
+      "opex_downside": -39200,
+      "ebitda_in_entity": 2599245,
+      "ebitda_in_entity_monthly": [
+       163782,
+       206359,
+       206858,
+       199932,
+       215774,
+       241609,
+       184799,
+       230793,
+       207919,
+       200268,
+       273331,
+       229781
+      ],
+      "monthly_sum_check": 2561205,
+      "memo_downside_ebitda": 2760998
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 10724267,
+      "amz_pc3": 1742993,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -145600,
+      "opex_downside": -73000,
+      "ebitda_in_entity": 1524393,
+      "ebitda_in_entity_monthly": [
+       105911,
+       119710,
+       131124,
+       119119,
+       136885,
+       153649,
+       129227,
+       137652,
+       104980,
+       104440,
+       131406,
+       141216
+      ],
+      "monthly_sum_check": 1515319,
+      "memo_downside_ebitda": 1518122
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 10051649,
+      "amz_pc3": 2692945,
+      "tutti_nr": 1842577,
+      "tutti_pc3": 377370,
+      "log_3pl_downside": -367400,
+      "opex_downside": -851800,
+      "ebitda_in_entity": 1851115,
+      "ebitda_in_entity_monthly": [
+       158654,
+       99954,
+       129376,
+       94550,
+       196709,
+       147532,
+       139894,
+       248982,
+       133718,
+       232471,
+       145070,
+       106637
+      ],
+      "monthly_sum_check": 1833547,
+      "memo_downside_ebitda": 728553
+     }
+    }
+   },
+   "Top 100": {
+    "ALL": {
+     "nr": 36401260,
+     "pc3": 7237868,
+     "opex_beau": -2336291,
+     "ebitda_scen_tab": 4901577,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -604372
+      ],
+      [
+       "Salaries",
+       -825000
+      ],
+      [
+       "Professional & Consultancy",
+       -50000
+      ],
+      [
+       "Audit & Tax Compliance",
+       -25000
+      ],
+      [
+       "Other Non-allocated COGS",
+       -60000
+      ],
+      [
+       "Systems & Software",
+       -138400
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -100000
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -6000
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -27519
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -500000
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 3550715,
+     "pc3_monthly": [
+      526420,
+      557527,
+      590207,
+      618486,
+      621336,
+      646739,
+      637236,
+      640628,
+      610694,
+      565127,
+      604723,
+      618767
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 15861091,
+      "amz_pc3": 2838541,
+      "tutti_nr": 1002625,
+      "tutti_pc3": 160868,
+      "log_3pl_downside": -412100,
+      "opex_downside": -39200,
+      "ebitda_in_entity": 2548109,
+      "ebitda_in_entity_monthly": [
+       163617,
+       206181,
+       206694,
+       198909,
+       214591,
+       240586,
+       183700,
+       229654,
+       206775,
+       199105,
+       271968,
+       228570
+      ],
+      "monthly_sum_check": 2550350,
+      "memo_downside_ebitda": 2760998
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 10608819,
+      "amz_pc3": 1728802,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -145600,
+      "opex_downside": -73000,
+      "ebitda_in_entity": 1510202,
+      "ebitda_in_entity_monthly": [
+       105832,
+       119629,
+       131030,
+       118688,
+       136458,
+       153077,
+       128583,
+       137045,
+       104456,
+       103959,
+       130948,
+       140704
+      ],
+      "monthly_sum_check": 1510409,
+      "memo_downside_ebitda": 1518122
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 9931350,
+      "amz_pc3": 2670525,
+      "tutti_nr": 1842577,
+      "tutti_pc3": 377370,
+      "log_3pl_downside": -367400,
+      "opex_downside": -851800,
+      "ebitda_in_entity": 1828695,
+      "ebitda_in_entity_monthly": [
+       158507,
+       99803,
+       129221,
+       94148,
+       196262,
+       147307,
+       139335,
+       248302,
+       133024,
+       231920,
+       144568,
+       105945
+      ],
+      "monthly_sum_check": 1828342,
+      "memo_downside_ebitda": 728553
+     }
+    }
+   },
+   "Top 50": {
+    "ALL": {
+     "nr": 34998153,
+     "pc3": 6967645,
+     "opex_beau": -2312995,
+     "ebitda_scen_tab": 4654650,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -581076
+      ],
+      [
+       "Salaries",
+       -825000
+      ],
+      [
+       "Professional & Consultancy",
+       -50000
+      ],
+      [
+       "Audit & Tax Compliance",
+       -25000
+      ],
+      [
+       "Other Non-allocated COGS",
+       -60000
+      ],
+      [
+       "Systems & Software",
+       -138400
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -100000
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -6000
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -27519
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -500000
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 3303788,
+     "pc3_monthly": [
+      525500,
+      556243,
+      588623,
+      610676,
+      610159,
+      628599,
+      608891,
+      605351,
+      575648,
+      527820,
+      563258,
+      566890
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 14944141,
+      "amz_pc3": 2694390,
+      "tutti_nr": 1002625,
+      "tutti_pc3": 160868,
+      "log_3pl_downside": -412100,
+      "opex_downside": -39200,
+      "ebitda_in_entity": 2403958,
+      "ebitda_in_entity_monthly": [
+       160815,
+       203149,
+       203931,
+       193232,
+       207127,
+       228828,
+       168716,
+       212566,
+       189305,
+       181376,
+       251096,
+       205778
+      ],
+      "monthly_sum_check": 2405919,
+      "memo_downside_ebitda": 2760998
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 10383144,
+      "amz_pc3": 1691005,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -145600,
+      "opex_downside": -73000,
+      "ebitda_in_entity": 1472405,
+      "ebitda_in_entity_monthly": [
+       105266,
+       119053,
+       130355,
+       117386,
+       135223,
+       151867,
+       126157,
+       133883,
+       100579,
+       99648,
+       123996,
+       130523
+      ],
+      "monthly_sum_check": 1473936,
+      "memo_downside_ebitda": 1518122
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 9670868,
+      "amz_pc3": 2582250,
+      "tutti_nr": 1842577,
+      "tutti_pc3": 377370,
+      "log_3pl_downside": -367400,
+      "opex_downside": -851800,
+      "ebitda_in_entity": 1740420,
+      "ebitda_in_entity_monthly": [
+       157675,
+       98951,
+       128333,
+       90383,
+       191732,
+       141495,
+       129653,
+       235875,
+       122050,
+       219799,
+       134657,
+       92782
+      ],
+      "monthly_sum_check": 1743385,
+      "memo_downside_ebitda": 728553
+     }
+    }
+   },
+   "Top 20": {
+    "ALL": {
+     "nr": 32504230,
+     "pc3": 6493705,
+     "opex_beau": -2271588,
+     "ebitda_scen_tab": 4222117,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -539669
+      ],
+      [
+       "Salaries",
+       -825000
+      ],
+      [
+       "Professional & Consultancy",
+       -50000
+      ],
+      [
+       "Audit & Tax Compliance",
+       -25000
+      ],
+      [
+       "Other Non-allocated COGS",
+       -60000
+      ],
+      [
+       "Systems & Software",
+       -138400
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -100000
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -6000
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -27519
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -500000
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 2871255,
+     "pc3_monthly": [
+      525326,
+      555952,
+      587886,
+      597603,
+      595043,
+      606995,
+      571322,
+      553672,
+      513034,
+      454849,
+      473283,
+      458743
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 13533542,
+      "amz_pc3": 2465449,
+      "tutti_nr": 1002625,
+      "tutti_pc3": 160868,
+      "log_3pl_downside": -412100,
+      "opex_downside": -39200,
+      "ebitda_in_entity": 2175017,
+      "ebitda_in_entity_monthly": [
+       158694,
+       200822,
+       201696,
+       186733,
+       199920,
+       215975,
+       149397,
+       181791,
+       158038,
+       148402,
+       209782,
+       162906
+      ],
+      "monthly_sum_check": 2174156,
+      "memo_downside_ebitda": 2760998
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 9767961,
+      "amz_pc3": 1577475,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -145600,
+      "opex_downside": -73000,
+      "ebitda_in_entity": 1358875,
+      "ebitda_in_entity_monthly": [
+       103657,
+       117414,
+       128441,
+       111398,
+       128496,
+       145562,
+       115556,
+       123797,
+       88584,
+       86211,
+       104809,
+       108299
+      ],
+      "monthly_sum_check": 1362224,
+      "memo_downside_ebitda": 1518122
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 9202727,
+      "amz_pc3": 2450781,
+      "tutti_nr": 1842577,
+      "tutti_pc3": 377370,
+      "log_3pl_downside": -367400,
+      "opex_downside": -851800,
+      "ebitda_in_entity": 1608951,
+      "ebitda_in_entity_monthly": [
+       156265,
+       97505,
+       126830,
+       85214,
+       186082,
+       134772,
+       119766,
+       224196,
+       105135,
+       198027,
+       112868,
+       60011
+      ],
+      "monthly_sum_check": 1606671,
+      "memo_downside_ebitda": 728553
+     }
+    }
+   }
+  },
+  "gbp": {
+   "FY26_actual_ALL": {
+    "nr": 36382400,
+    "pc3": 6664375,
+    "opex": -2676565,
+    "ebitda": 3987810
+   },
+   "best_ALL": {
+    "nr": 30848275,
+    "pc3": 6138186,
+    "opex": -1802120,
+    "ebitda": 4336067,
+    "btl": -44688
+   },
+   "orig_ALL": {
+    "nr": 37917243,
+    "pc3": 7976182,
+    "note": "no EBITDA shown on page"
+   },
+   "Budget worst case": {
+    "ALL": {
+     "nr": 27420689,
+     "pc3": 5456166,
+     "opex_beau": -1745211,
+     "ebitda_scen_tab": 3710954,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -455267
+      ],
+      [
+       "Salaries",
+       -614465
+      ],
+      [
+       "Professional & Consultancy",
+       -37240
+      ],
+      [
+       "Audit & Tax Compliance",
+       -18620
+      ],
+      [
+       "Other Non-allocated COGS",
+       -44688
+      ],
+      [
+       "Systems & Software",
+       -103081
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -74481
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -4469
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -20496
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -372403
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 2704824,
+     "pc3_monthly": [
+      401734,
+      429449,
+      464391,
+      462120,
+      464479,
+      483122,
+      476518,
+      479170,
+      456862,
+      422841,
+      452453,
+      462963
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 11946652,
+      "amz_pc3": 2152250,
+      "tutti_nr": 746762,
+      "tutti_pc3": 119816,
+      "log_3pl_downside": -306935,
+      "opex_downside": -29196,
+      "ebitda_in_entity": 1935935,
+      "ebitda_in_entity_monthly": [
+       121986,
+       153698,
+       154069,
+       148911,
+       160710,
+       179952,
+       137639,
+       171896,
+       154859,
+       149161,
+       203579,
+       171142
+      ],
+      "monthly_sum_check": 1907602,
+      "memo_downside_ebitda": 2056409
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 7987504,
+      "amz_pc3": 1298193,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -108444,
+      "opex_downside": -54371,
+      "ebitda_in_entity": 1135378,
+      "ebitda_in_entity_monthly": [
+       78883,
+       89161,
+       97662,
+       88721,
+       101953,
+       114439,
+       96249,
+       102524,
+       78190,
+       77788,
+       97872,
+       105179
+      ],
+      "monthly_sum_check": 1128619,
+      "memo_downside_ebitda": 1130707
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 7486534,
+      "amz_pc3": 2005723,
+      "tutti_nr": 1372363,
+      "tutti_pc3": 281068,
+      "log_3pl_downside": -273642,
+      "opex_downside": -634426,
+      "ebitda_in_entity": 1378722,
+      "ebitda_in_entity_monthly": [
+       118167,
+       74446,
+       96360,
+       70421,
+       146510,
+       109883,
+       104194,
+       185443,
+       99594,
+       173146,
+       108049,
+       79424
+      ],
+      "monthly_sum_check": 1365638,
+      "memo_downside_ebitda": 542631
+     }
+    }
+   },
+   "Top 100": {
+    "ALL": {
+     "nr": 27111895,
+     "pc3": 5390811,
+     "opex_beau": -1740084,
+     "ebitda_scen_tab": 3650727,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -450140
+      ],
+      [
+       "Salaries",
+       -614465
+      ],
+      [
+       "Professional & Consultancy",
+       -37240
+      ],
+      [
+       "Audit & Tax Compliance",
+       -18620
+      ],
+      [
+       "Other Non-allocated COGS",
+       -44688
+      ],
+      [
+       "Systems & Software",
+       -103081
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -74481
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -4469
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -20496
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -372403
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 2644596,
+     "pc3_monthly": [
+      392081,
+      415250,
+      439590,
+      460652,
+      462775,
+      481695,
+      474618,
+      477144,
+      454849,
+      420910,
+      450402,
+      460862
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 11813444,
+      "amz_pc3": 2114164,
+      "tutti_nr": 746762,
+      "tutti_pc3": 119816,
+      "log_3pl_downside": -306935,
+      "opex_downside": -29196,
+      "ebitda_in_entity": 1897848,
+      "ebitda_in_entity_monthly": [
+       121863,
+       153565,
+       153947,
+       148149,
+       159829,
+       179190,
+       136821,
+       171048,
+       154007,
+       148295,
+       202564,
+       170240
+      ],
+      "monthly_sum_check": 1899517,
+      "memo_downside_ebitda": 2056409
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 7901517,
+      "amz_pc3": 1287623,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -108444,
+      "opex_downside": -54371,
+      "ebitda_in_entity": 1124808,
+      "ebitda_in_entity_monthly": [
+       78824,
+       89100,
+       97592,
+       88400,
+       101635,
+       114013,
+       95769,
+       102072,
+       77800,
+       77429,
+       97531,
+       104797
+      ],
+      "monthly_sum_check": 1124962,
+      "memo_downside_ebitda": 1130707
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 7396934,
+      "amz_pc3": 1989024,
+      "tutti_nr": 1372363,
+      "tutti_pc3": 281068,
+      "log_3pl_downside": -273642,
+      "opex_downside": -634426,
+      "ebitda_in_entity": 1362024,
+      "ebitda_in_entity_monthly": [
+       118057,
+       74334,
+       96245,
+       70122,
+       146177,
+       109715,
+       103778,
+       184937,
+       99077,
+       172736,
+       107675,
+       78909
+      ],
+      "monthly_sum_check": 1361761,
+      "memo_downside_ebitda": 542631
+     }
+    }
+   },
+   "Top 50": {
+    "ALL": {
+     "nr": 26066852,
+     "pc3": 5189547,
+     "opex_beau": -1722733,
+     "ebitda_scen_tab": 3466814,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -432789
+      ],
+      [
+       "Salaries",
+       -614465
+      ],
+      [
+       "Professional & Consultancy",
+       -37240
+      ],
+      [
+       "Audit & Tax Compliance",
+       -18620
+      ],
+      [
+       "Other Non-allocated COGS",
+       -44688
+      ],
+      [
+       "Systems & Software",
+       -103081
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -74481
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -4469
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -20496
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -372403
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 2460683,
+     "pc3_monthly": [
+      391396,
+      414293,
+      438410,
+      454835,
+      454450,
+      468185,
+      453506,
+      450869,
+      428746,
+      393124,
+      419518,
+      422223
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 11130493,
+      "amz_pc3": 2006799,
+      "tutti_nr": 746762,
+      "tutti_pc3": 119816,
+      "log_3pl_downside": -306935,
+      "opex_downside": -29196,
+      "ebitda_in_entity": 1790484,
+      "ebitda_in_entity_monthly": [
+       119776,
+       151307,
+       151889,
+       143920,
+       154270,
+       170433,
+       125661,
+       158321,
+       140996,
+       135090,
+       187018,
+       153265
+      ],
+      "monthly_sum_check": 1791944,
+      "memo_downside_ebitda": 2056409
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 7733433,
+      "amz_pc3": 1259472,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -108444,
+      "opex_downside": -54371,
+      "ebitda_in_entity": 1096657,
+      "ebitda_in_entity_monthly": [
+       78403,
+       88671,
+       97089,
+       87430,
+       100715,
+       113112,
+       93963,
+       99717,
+       74912,
+       74218,
+       92353,
+       97214
+      ],
+      "monthly_sum_check": 1097797,
+      "memo_downside_ebitda": 1130707
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 7202925,
+      "amz_pc3": 1923277,
+      "tutti_nr": 1372363,
+      "tutti_pc3": 281068,
+      "log_3pl_downside": -273642,
+      "opex_downside": -634426,
+      "ebitda_in_entity": 1296276,
+      "ebitda_in_entity_monthly": [
+       117437,
+       73699,
+       95583,
+       67318,
+       142803,
+       105386,
+       96566,
+       175681,
+       90904,
+       163708,
+       100293,
+       69105
+      ],
+      "monthly_sum_check": 1298484,
+      "memo_downside_ebitda": 542631
+     }
+    }
+   },
+   "Top 20": {
+    "ALL": {
+     "nr": 24209362,
+     "pc3": 4836554,
+     "opex_beau": -1691893,
+     "ebitda_scen_tab": 3144660,
+     "opex_lines": [
+      [
+       "3PL & Warehouse",
+       -401949
+      ],
+      [
+       "Salaries",
+       -614465
+      ],
+      [
+       "Professional & Consultancy",
+       -37240
+      ],
+      [
+       "Audit & Tax Compliance",
+       -18620
+      ],
+      [
+       "Other Non-allocated COGS",
+       -44688
+      ],
+      [
+       "Systems & Software",
+       -103081
+      ],
+      [
+       "Office",
+       0
+      ],
+      [
+       "Insurance",
+       -74481
+      ],
+      [
+       "New Product Development",
+       0
+      ],
+      [
+       "Travel & Entertainment",
+       -4469
+      ],
+      [
+       "Other Marketing",
+       0
+      ],
+      [
+       "Bank Charges",
+       -20496
+      ],
+      [
+       "Other Cost",
+       0
+      ],
+      [
+       "Central Overheads",
+       -372403
+      ]
+     ],
+     "ebitda_entities_plus_outside_opex": 2138529,
+     "pc3_monthly": [
+      391266,
+      414077,
+      437861,
+      445099,
+      443192,
+      452094,
+      425524,
+      412379,
+      382111,
+      338774,
+      352504,
+      341675
+     ]
+    },
+    "ent": {
+     "ONC": {
+      "label": "ONC (Baby Uma + Trunki)",
+      "amz_nr": 10079870,
+      "amz_pc3": 1836282,
+      "tutti_nr": 746762,
+      "tutti_pc3": 119816,
+      "log_3pl_downside": -306935,
+      "opex_downside": -29196,
+      "ebitda_in_entity": 1619967,
+      "ebitda_in_entity_monthly": [
+       118196,
+       149574,
+       150224,
+       139080,
+       148902,
+       160860,
+       111272,
+       135399,
+       117708,
+       110531,
+       156247,
+       121333
+      ],
+      "monthly_sum_check": 1619326,
+      "memo_downside_ebitda": 2056409
+     },
+     "KGP": {
+      "label": "KGP (Buzz)",
+      "amz_nr": 7275241,
+      "amz_pc3": 1174914,
+      "tutti_nr": 0,
+      "tutti_pc3": 0,
+      "log_3pl_downside": -108444,
+      "opex_downside": -54371,
+      "ebitda_in_entity": 1012099,
+      "ebitda_in_entity_monthly": [
+       77204,
+       87451,
+       95664,
+       82970,
+       95705,
+       108416,
+       86067,
+       92205,
+       65978,
+       64211,
+       78062,
+       80662
+      ],
+      "monthly_sum_check": 1014593,
+      "memo_downside_ebitda": 1130707
+     },
+     "BOB": {
+      "label": "BOB (Boba)",
+      "amz_nr": 6854251,
+      "amz_pc3": 1825358,
+      "tutti_nr": 1372363,
+      "tutti_pc3": 281068,
+      "log_3pl_downside": -273642,
+      "opex_downside": -634426,
+      "ebitda_in_entity": 1198357,
+      "ebitda_in_entity_monthly": [
+       116387,
+       72622,
+       94464,
+       63468,
+       138595,
+       100379,
+       89202,
+       166983,
+       78305,
+       147492,
+       84065,
+       44697
+      ],
+      "monthly_sum_check": 1196659,
+      "memo_downside_ebitda": 542631
+     }
+    }
+   }
+  }
+ },
+ "caveats": [
+  "Entity monthly EBITDA (from D.ENT.m ledger) sums differ slightly (<2%) from the annual entity figure (from agg27).",
+  "Entities-tab total EBITDA is ~1.0-1.35m lower than scenarios-tab EBITDA because it adds Downside entity logistics/3PL & opex on top of Beau opex (possible overlap on 3PL).",
+  "Memo 'EBITDA of this case in the cash flow (Downside)' per entity is a fixed reference (same in all scenarios)."
+ ]
+}
