@@ -128,6 +128,8 @@ def visible(it, case, scen):
         return False
     if it.get("leverOff") and lv.get(it["leverOff"]):
         return False
+    if it.get("nxa"):  # 17 Dec: only Base/Upside with the Nexxus button off (e.g. Amazon team leaves)
+        return case["view"] != "down" and not case["nexxus"]
     if it.get("nxf"):
         keep_fx = case["view"] != "down" and not case["nexxus"] and not lv.get("flexport")
         if (it["nxf"] == "keep") != keep_fx:
