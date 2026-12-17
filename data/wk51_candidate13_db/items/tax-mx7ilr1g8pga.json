@@ -1,0 +1,1 @@
+{"cat": "Tax", "ccy": "GBP", "e": "HTL", "fx": 1.31015, "id": "tax-mx7ilr1g8pga", "kind": "tax", "label": "HTL (1.3m tax) first payment", "lcpay": {"2026-11-30": -250}, "note": "first payment", "paid": false, "pay": {"2026-11-30": -327.537}, "updatedAt": 1796299964044, "week": "2026-11-30"}
